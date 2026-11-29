@@ -174,7 +174,8 @@
       <p class="kicker">Kapitel 10 · Die Beweisfotos</p>
       <h2>Und so sah das aus</h2>
       <div class="gallery-actions">
-        <button class="btn" type="button" id="slideshow-btn" disabled>▶ Diashow starten</button>
+        <button class="btn" type="button" id="upload-btn" hidden>📤 Fotos hinzufügen</button>
+        <button class="btn ghost" type="button" id="slideshow-btn" disabled>▶ Diashow starten</button>
         <span class="fine" id="gallery-status">Fotos werden geladen …</span>
       </div>
       <div class="gallery" id="gallery"></div>
@@ -197,6 +198,22 @@
     <div class="lb-count" id="lb-count"></div>
   </div>
 
+  <dialog class="up-dlg" id="up-dlg" aria-labelledby="up-title">
+    <h3 id="up-title">Fotos hinzufügen 📸</h3>
+    <label class="up-field">Party-Passwort
+      <input type="password" id="up-pw" autocomplete="current-password" placeholder="Steht in der Einladung / im Chat">
+    </label>
+    <p class="up-msg" id="up-pw-msg" role="alert"></p>
+    <label class="btn up-pick">Fotos auswählen
+      <input type="file" id="up-files" accept="image/*" multiple>
+    </label>
+    <ul class="up-list" id="up-list"></ul>
+    <p class="fine">Fotos werden vor dem Hochladen verkleinert, Standortdaten werden entfernt. Danach sind sie für alle mit dem Link sichtbar.</p>
+    <button class="btn ghost" type="button" id="up-close">Fertig</button>
+  </dialog>
+
+  <script src="shared.js"></script>
+  <script src="upload-config.js"></script>
   <script src="data/receipt.js"></script>
   <script src="app.js"></script>
 </body>

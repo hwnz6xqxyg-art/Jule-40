@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Upload einrichten</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { padding: 32px 16px 64px; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: clamp(36px, 8vw, 56px); margin-bottom: 16px; }
+    ol.steps { padding-left: 20px; color: var(--ink-2); }
+    ol.steps li { margin-bottom: 8px; }
+    ol.steps code, p code { font-family: var(--mono); color: var(--gold); font-size: 14px; }
+    form { display: grid; gap: 16px; margin-top: 28px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    #out { margin-top: 20px; white-space: pre-wrap; font: 14px/1.5 var(--mono); }
+    #out.ok { color: var(--c-soft); } #out.err { color: var(--coral); }
+    a { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Nur für die Gastgeber</p>
+    <h1>Foto-Upload einrichten</h1>
+    <p class="lede small">Einmalig: GitHub-Token mit einem Party-Passwort verschlüsseln. Gäste brauchen danach nur noch das Passwort.</p>
+
+    <ol class="steps">
+      <li>Auf GitHub: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+      <li>Name z.&nbsp;B. <code>jule40-upload</code>, <b>Expiration</b> 30–60 Tage.</li>
+      <li><b>Repository access:</b> „Only select repositories“ → nur dieses Repo.</li>
+      <li><b>Permissions → Repository permissions → Contents:</b> „Read and write“. Sonst nichts.</li>
+      <li>Token kopieren und unten einfügen. Passwort ausdenken – am besten 3–4 Wörter, z.&nbsp;B. <code>zwickel-deich-espresso-40</code>.</li>
+    </ol>
+
+    <form id="f" autocomplete="off">
+      <label class="up-field">GitHub-Token
+        <input type="password" id="token" required placeholder="github_pat_…" spellcheck="false">
+      </label>
+      <label class="up-field">Party-Passwort (mind. 10 Zeichen)
+        <input type="text" id="pw" required minlength="10" spellcheck="false">
+      </label>
+      <div class="row">
+        <button class="btn" type="submit">🔐 Verschlüsseln &amp; speichern</button>
+        <button class="btn ghost" type="button" id="off">Upload ausschalten</button>
+      </div>
+    </form>
+    <div id="out" role="status"></div>
+
+    <p class="fine">Was passiert: Der Token wird hier im Browser mit dem Passwort verschlüsselt (AES-GCM, PBKDF2 mit 600.000 Runden) und als <code>upload-config.js</code> ins Repo geschrieben. Der Token geht nur an GitHub, nirgendwo sonst hin. Wer das Passwort kennt, kann den Token entschlüsseln – teil es also nur mit Gästen. Zum Abschalten: hier „Upload ausschalten“ oder den Token auf GitHub löschen.</p>
+    <p class="fine"><a href="./">← Zur Seite</a></p>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    (() => {
+      const { encryptToken, decryptToken, putFile, b64e, repoInfo } = window.JULE;
+      const out = document.getElementById("out");
+      const say = (msg, cls = "") => { out.textContent = msg; out.className = cls; };
+      const toB64 = text => b64e(new TextEncoder().encode(text));
+
+      async function save(token, cfg, label) {
+        const js = "// Erzeugt von setup.html (verschluesselter GitHub-Token). null = Upload aus.\n"
+          + "window.UPLOAD_CONFIG = " + (cfg ? JSON.stringify(cfg) : "null") + ";\n";
+        say("Speichere upload-config.js im Repo …");
+        await putFile(token, "upload-config.js", toB64(js), label);
+      }
+
+      document.getElementById("f").addEventListener("submit", async e => {
+        e.preventDefault();
+        const token = document.getElementById("token").value.trim();
+        const pw = document.getElementById("pw").value.trim();
+        if (pw.length < 10) return say("Passwort bitte mindestens 10 Zeichen.", "err");
+        try {
+          say("Verschlüssele …");
+          const cfg = await encryptToken(token, pw);
+          if (await decryptToken(cfg, pw) !== token) throw new Error("Selbsttest der Verschlüsselung fehlgeschlagen.");
+          await save(token, cfg, "Foto-Upload eingerichtet");
+          const { owner, repo } = repoInfo();
+          say(`✓ Fertig. Upload ist eingerichtet für ${owner}/${repo}.\n\nIn 1–2 Minuten (nach dem Pages-Deployment) erscheint auf der Seite der Button „Fotos hinzufügen“.\nPasswort für die Gäste: ${pw}`, "ok");
+          document.getElementById("token").value = "";
+        } catch (err) {
+          console.error(err);
+          say("✕ " + err.message + "\n\nPrüfe: Token für genau dieses Repo, Contents = Read and write, nicht abgelaufen.", "err");
+        }
+      });
+
+      document.getElementById("off").addEventListener("click", async () => {
+        const token = document.getElementById("token").value.trim();
+        if (!token) return say("Zum Ausschalten bitte oben den Token eintragen (oder den Token einfach auf GitHub löschen – dann geht der Upload auch nicht mehr).", "err");
+        try {
+          await save(token, null, "Foto-Upload ausgeschaltet");
+          say("✓ Upload ausgeschaltet. Der Button verschwindet nach dem nächsten Deployment.", "ok");
+        } catch (err) {
+          console.error(err);
+          say("✕ " + err.message, "err");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

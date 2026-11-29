@@ -2,7 +2,7 @@
   "use strict";
 
   // Fallback, falls die Seite nicht unter <owner>.github.io/<repo>/ läuft (z. B. lokal).
-  const CONFIG = { owner: "hwnz6xqxyg-art", repo: "Jule-40", photoDir: "photos" };
+  const CONFIG = window.JULE.CONFIG;
   const IMG_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
   const HEIC_EXT = /\.(heic|heif)$/i;
 
@@ -279,74 +279,145 @@
   });
 
   // ---------- Galerie ----------
-  function repoInfo() {
-    const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-    if (m) {
-      const seg = location.pathname.split("/").filter(Boolean)[0];
-      // User-Site (<owner>.github.io) hat kein Repo-Segment im Pfad.
-      return { owner: m[1], repo: seg && !seg.includes(".") ? seg : `${m[1]}.github.io`, onPages: true };
-    }
-    return { owner: CONFIG.owner, repo: CONFIG.repo, onPages: false };
-  }
+  const { repoInfo, decryptToken, putFile } = window.JULE;
+  const gal = $("#gallery"), status = $("#gallery-status"), showBtn = $("#slideshow-btn"), upBtn = $("#upload-btn");
+  const photos = [];
+  const uploadOn = !!window.UPLOAD_CONFIG;
 
   async function loadPhotos() {
-    const { owner, repo, onPages } = repoInfo();
-    let entries = null, source = "";
+    const { owner, repo } = repoInfo();
     try {
       const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${CONFIG.photoDir}`, { headers: { Accept: "application/vnd.github+json" } });
-      if (res.status === 404) entries = [];
-      else if (!res.ok) throw new Error(`GitHub API ${res.status}`);
-      else entries = (await res.json()).filter(f => f.type === "file").map(f => ({ name: f.name, url: onPages ? `${CONFIG.photoDir}/${encodeURIComponent(f.name)}` : f.download_url }));
-      source = "api";
+      if (res.status === 404) return [];
+      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+      // download_url (raw.githubusercontent.com) ist sofort nach dem Upload verfügbar, ohne auf das Pages-Deployment zu warten.
+      return (await res.json()).filter(f => f.type === "file").map(f => ({ name: f.name, url: f.download_url }));
     } catch (err) {
       console.warn("Foto-Liste über GitHub API fehlgeschlagen, versuche photos.json:", err);
       try {
         const res = await fetch("photos.json", { cache: "no-store" });
         if (!res.ok) throw new Error(`photos.json ${res.status}`);
-        entries = (await res.json()).map(n => ({ name: n, url: `${CONFIG.photoDir}/${encodeURIComponent(n)}` }));
-        source = "manifest";
+        return (await res.json()).map(n => ({ name: n, url: `${CONFIG.photoDir}/${encodeURIComponent(n)}` }));
       } catch (err2) {
         console.error("Auch photos.json nicht verfügbar:", err2);
+        return null;
       }
     }
-    return { entries, source };
   }
 
+  function renderGallery() {
+    gal.innerHTML = "";
+    if (!photos.length) {
+      status.textContent = "";
+      gal.appendChild(el("div", "empty", uploadOn
+        ? "Noch keine Fotos hier. 📷<br>Sei die erste Person und tippe auf <b>Fotos hinzufügen</b>."
+        : "Noch keine Fotos hier. 📷<br>Bilder einfach in den Ordner <code>photos/</code> des Repositories hochladen – sie erscheinen dann automatisch."));
+      showBtn.disabled = true;
+      return;
+    }
+    status.textContent = `${photos.length} Fotos · antippen zum Vergrößern`;
+    photos.forEach((p, i) => {
+      p.alt = `Foto ${i + 1} vom Fest`;
+      const b = el("button");
+      b.type = "button"; b.setAttribute("aria-label", `${p.alt} vergrößern`);
+      const img = el("img"); img.src = p.src; img.alt = p.alt; img.loading = "lazy"; img.decoding = "async";
+      b.appendChild(img);
+      b.addEventListener("click", () => openLb(photos, i));
+      gal.appendChild(b);
+    });
+    showBtn.disabled = false;
+  }
+  showBtn.addEventListener("click", () => {
+    if (!photos.length) return;
+    openLb(photos, 0);
+    stopShow();
+    showTimer = setInterval(() => go(1), 3500);
+    render();
+  });
+
   (async () => {
-    const gal = $("#gallery"), status = $("#gallery-status"), showBtn = $("#slideshow-btn");
-    const { entries } = await loadPhotos();
+    const entries = await loadPhotos();
     if (entries === null) {
       status.textContent = "";
       gal.appendChild(el("div", "empty", "Die Fotoliste konnte gerade nicht geladen werden (GitHub-Limit?). Bitte in ein paar Minuten neu laden."));
       return;
     }
     const heic = entries.filter(f => HEIC_EXT.test(f.name)).length;
-    const photos = entries.filter(f => IMG_EXT.test(f.name))
+    entries.filter(f => IMG_EXT.test(f.name))
       .sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }))
-      .map((f, i) => ({ src: f.url, alt: `Foto ${i + 1} vom Fest` }));
-
-    if (!photos.length) {
-      status.textContent = "";
-      gal.appendChild(el("div", "empty", `Noch keine Fotos hier. 📷<br>Bilder einfach in den Ordner <code>photos/</code> des Repositories hochladen – sie erscheinen dann automatisch.`));
-    } else {
-      status.textContent = `${photos.length} Fotos · antippen zum Vergrößern`;
-      photos.forEach((p, i) => {
-        const b = el("button");
-        b.type = "button"; b.setAttribute("aria-label", `${p.alt} vergrößern`);
-        const img = el("img"); img.src = p.src; img.alt = p.alt; img.loading = "lazy"; img.decoding = "async";
-        b.appendChild(img);
-        b.addEventListener("click", () => openLb(photos, i));
-        gal.appendChild(b);
-      });
-      showBtn.disabled = false;
-      showBtn.addEventListener("click", () => {
-        openLb(photos, 0);
-        stopShow();
-        showTimer = setInterval(() => go(1), 3500);
-        render();
-      });
-    }
+      .forEach(f => photos.push({ src: f.url, name: f.name }));
+    renderGallery();
     if (location.hash === "#fotos") requestAnimationFrame(() => $("#fotos").scrollIntoView({ behavior: "instant" }));
     if (heic) console.warn(`${heic} HEIC-Datei(en) in photos/ werden übersprungen – Browser außer Safari zeigen HEIC nicht an. Bitte als JPG exportieren.`);
   })();
+
+  // ---------- Upload ----------
+  const MAX_EDGE = 2000;
+  const dlg = $("#up-dlg"), pwIn = $("#up-pw"), fileIn = $("#up-files"), list = $("#up-list"), pwMsg = $("#up-pw-msg");
+  const PW_KEY = "jule40-pw";
+  let token = null, busy = false;
+
+  if (uploadOn) upBtn.hidden = false;
+  try { pwIn.value = localStorage.getItem(PW_KEY) || ""; } catch { /* Speicher nicht verfügbar – dann eben neu eintippen */ }
+  upBtn.addEventListener("click", () => dlg.showModal());
+  $("#up-close").addEventListener("click", () => { if (!busy) dlg.close(); });
+
+  async function unlock() {
+    if (token) return token;
+    const pw = pwIn.value.trim();
+    if (!pw) throw new Error("Bitte zuerst das Party-Passwort eingeben.");
+    try { token = await decryptToken(window.UPLOAD_CONFIG, pw); }
+    catch { throw new Error("Passwort stimmt nicht – frag beim Geburtstagskind nach."); }
+    try { localStorage.setItem(PW_KEY, pw); } catch { /* egal */ }
+    return token;
+  }
+
+  // Zeichnen auf Canvas verkleinert das Bild, dreht es laut EXIF richtig und entfernt alle Metadaten (inkl. GPS).
+  function toJpeg(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? resolve(b) : reject(new Error("Bild konnte nicht umgewandelt werden.")), "image/jpeg", 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Format wird von diesem Browser nicht unterstützt (HEIC? Am iPhone in Safari klappt es).")); };
+      img.src = url;
+    });
+  }
+  const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+
+  fileIn.addEventListener("change", async () => {
+    const files = [...fileIn.files];
+    fileIn.value = "";
+    if (!files.length || busy) return;
+    pwMsg.textContent = "";
+    try { await unlock(); } catch (e) { pwMsg.textContent = e.message; pwIn.focus(); return; }
+    busy = true;
+    let ok = 0;
+    for (const f of files) {
+      const li = el("li", null, `<span class="up-name"></span><span class="up-state">wartet …</span>`);
+      li.querySelector(".up-name").textContent = f.name;
+      list.prepend(li);
+      const state = li.querySelector(".up-state");
+      try {
+        state.textContent = "verkleinern …";
+        const jpg = await toJpeg(f);
+        state.textContent = "hochladen …";
+        const name = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
+        await putFile(token, `${CONFIG.photoDir}/${name}`, await blobToB64(jpg), "Foto über die Website hinzugefügt");
+        photos.push({ src: URL.createObjectURL(jpg), name });
+        state.textContent = "✓ fertig"; li.classList.add("ok"); ok++;
+      } catch (e) {
+        console.error("Upload fehlgeschlagen:", f.name, e);
+        state.textContent = "✕ " + e.message; li.classList.add("err");
+        if (/Token/.test(e.message)) { token = null; break; }
+      }
+    }
+    busy = false;
+    if (ok) { renderGallery(); burst(0.5, 0.3, 80); }
+  });
 })();
