@@ -265,3 +265,8 @@ h2 { font-size: clamp(38px, 7vw, 80px); }
 .up-list li.err .up-state { color: var(--coral); white-space: normal; }
 .up-dlg .fine { margin: 16px 0; }
 [hidden] { display: none !important; }
+
+/* ---------- Spotify ---------- */
+.spotify { max-width: 760px; border-radius: 16px; overflow: hidden; background: var(--card); }
+.spotify iframe { display: block; border: 0; }
+.slide .fine a { color: var(--gold); }
