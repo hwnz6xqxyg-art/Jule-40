@@ -62,9 +62,9 @@
 
   const CARDS = [
     { theme: "night", html: `
-      ${a(0, "Jule 4.0 · Rückblick", "kick")}
-      ${a(1, "Hey Jule.", "xl", "h2")}
-      ${a(2, "Du bist 40 geworden.<br>Und wir haben nachgezählt.", "l", "p")}
+      ${a(0, "28.11.2026 · Café Deichdiele", "kick")}
+      ${a(1, "Jule<br>ist 40.", "xl", "h2")}
+      ${a(2, "Und wir haben nachgezählt.", "l", "p")}
       ${a(4, "Tippen zum Weiterblättern →", "hint", "p")}` },
     { theme: "pink", html: `
       ${a(0, "In einer einzigen Nacht gingen", "l", "p")}
@@ -77,26 +77,26 @@
       ${a(2, "verschiedene Sorten bestellt.", "l", "p")}
       ${a(3, "Die Karte wurde nicht gelesen.<br>Sie wurde abgearbeitet.", "s", "p")}` },
     { theme: "orange", html: `
-      ${a(0, "Dein Top-Genre des Abends", "l", "p")}
+      ${a(0, "Top-Genre des Abends", "l", "p")}
       ${a(1, CATS[topCat.key].label, "word")}
       ${a(2, `<b>${K.beer}</b> Gläser, davon <b>${K.zwickel}</b> Zwickel.`, "l", "p")}
       ${a(3, `Zwickel schlägt Pils ${K.zwickel} : ${K.pils}. Hamburg hat abgestimmt – und es wollte es naturtrüb.`, "s", "p")}` },
     { theme: "mint", html: `
-      ${a(0, "Dein Mix", "l", "p")}
+      ${a(0, "Der Mix", "l", "p")}
       <ul class="mix">${catList.map((c, i) => a(i + 1, `<span class="ml">${CATS[c.key].emoji} ${CATS[c.key].label}</span><span class="mb"><i style="--w:${c.q / maxCat * 100}%"></i></span><span class="mc">${c.q}</span>`, "", "li")).join("")}</ul>` },
     { theme: "blue", html: `
-      ${a(0, "Deine Top-Drinks", "l", "p")}
+      ${a(0, "Die Top-Drinks", "l", "p")}
       <ol class="top5">${top5.map((t, i) => a(i + 1, `<span class="n">${i + 1}</span><span class="t">${t.name}</span><span class="c">${t.q}×</span>`, "", "li")).join("")}</ol>
       ${a(7, "Platz 2: Wasser. Ehrlich. Wir sind auch überrascht.", "s", "p")}` },
     { theme: "purple", html: `
-      ${a(0, "Dein Drink des Abends", "l", "p")}
+      ${a(0, "Drink des Abends", "l", "p")}
       ${a(1, "Espresso<br>Martini", "word")}
       ${a(2, count(K.em, 0, "×"), "huge")}
       ${a(3, "Damit gehört diese Party vermutlich zu den koffeinhaltigsten 1&nbsp;% aller 40. Geburtstage.*", "s", "p")}
       ${a(4, "* Nicht geprüft. Fühlt sich aber richtig an.", "foot", "p")}`, burst: true },
     { theme: "night", html: `
       ${a(0, "Die Schlaf-Bilanz", "word sm")}
-      ${a(1, "Dein Körper bekam in dieser Nacht widersprüchliche Anweisungen:", "s", "p")}
+      ${a(1, "Alle Körper im Raum bekamen in dieser Nacht widersprüchliche Anweisungen:", "s", "p")}
       <div class="tug">
         ${a(2, `<span class="tl">☕ „Bleib wach!“</span><span class="tb caf"><i style="--w:${K.shots / K.booze * 100}%"></i></span><b>${K.shots}×</b>`, "tr")}
         ${a(3, `<span class="tl">🛌 „Leg dich hin!“</span><span class="tb zzz"><i style="--w:100%"></i></span><b>${K.booze}×</b>`, "tr")}
@@ -121,7 +121,7 @@
       </div>
       ${a(4, `Auf jedes Wasser kamen <b>${num(K.booze / K.water, 1)}</b> alkoholische Getränke. Die Regel „ein Wasser pro Drink“: zu <b>${num(K.water / K.booze * 100)}&nbsp;%</b> erfüllt.`, "s", "p")}` },
     { theme: "pink", html: `
-      ${a(0, "Dein Party-Typ", "l", "p")}
+      ${a(0, "Party-Typ des Abends", "l", "p")}
       ${a(1, "Koffein &amp; Konfetti", "word")}
       <ul class="traits">
         ${a(2, "🥂 Startet mit Blubber", "", "li")}
@@ -200,12 +200,36 @@
     story.style.setProperty("--dur", (reduceMotion ? DUR * 1.5 : DUR) + "ms");
     show(at);
     $("#story-close").focus();
+    startMusic();
   }
   function closeStory() {
     story.hidden = true;
     document.body.style.overflow = "";
     barEls.forEach(b => b.classList.remove("on"));
     if (lastFocus) lastFocus.focus();
+    if (spCtrl) spCtrl.pause();
+  }
+
+  // ---------- Musik im Rückblick (Spotify iFrame API) ----------
+  // Lädt beim ersten Öffnen einen kompakten Player und versucht, ihn zu starten.
+  // Browser können das automatische Abspielen blockieren – dann bleibt der Play-Knopf im Player.
+  const SPOTIFY_URI = "spotify:playlist:0uMcf2ytvDEw5I2m2D1G4j";
+  let spCtrl = null, spLoading = false, spStarted = false;
+  function startMusic() {
+    if (spCtrl) { spStarted ? spCtrl.resume() : spCtrl.play(); spStarted = true; return; }
+    if (spLoading) return;
+    spLoading = true;
+    window.onSpotifyIframeApiReady = api => {
+      api.createController($("#sp-embed"), { uri: SPOTIFY_URI, width: "100%", height: 80 }, ctrl => {
+        spCtrl = ctrl;
+        if (!story.hidden) { ctrl.play(); spStarted = true; }
+      });
+    };
+    const sc = document.createElement("script");
+    sc.src = "https://open.spotify.com/embed/iframe-api/v1";
+    sc.async = true;
+    sc.onerror = () => { console.warn("Spotify-Player konnte nicht geladen werden."); $("#story-music").hidden = true; story.classList.add("no-music"); };
+    document.head.appendChild(sc);
   }
 
   // Tippen links/rechts, gedrückt halten = Pause

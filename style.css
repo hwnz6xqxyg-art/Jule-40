@@ -91,13 +91,13 @@ h2 { font-size: clamp(36px, 7vw, 72px); }
 .story-btn { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 14px); z-index: 6; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.25); color: #fff; font-size: 16px; }
 .story-close { right: 12px; }
 .story-pause { right: 58px; font-size: 13px; }
-.tap { position: absolute; top: 70px; bottom: 0; z-index: 3; background: transparent; border: 0; -webkit-tap-highlight-color: transparent; }
+.tap { position: absolute; top: 70px; bottom: 104px; z-index: 3; background: transparent; border: 0; -webkit-tap-highlight-color: transparent; }
 .tap-prev { left: 0; width: 30%; }
 .tap-next { right: 0; width: 70%; }
 
 .cards { position: absolute; inset: 0; }
 .card {
-  position: absolute; inset: 0; padding: 92px 28px 40px; display: flex; flex-direction: column; justify-content: center;
+  position: absolute; inset: 0; padding: 88px 28px 112px; display: flex; flex-direction: column; justify-content: center;
   background: var(--bg-c); color: var(--fg-c); opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility .35s;
   z-index: 4; pointer-events: none; overflow: hidden;
 }
@@ -260,3 +260,9 @@ h2 { font-size: clamp(36px, 7vw, 72px); }
 /* ---------- Setup-Seite (nutzt dieselbe CSS) ---------- */
 .lede { font-size: clamp(18px, 2.6vw, 22px); color: var(--ink-2); }
 .lede.small { font-size: 18px; }
+
+/* ---------- Musik im Rückblick ---------- */
+.story-music { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); height: 80px; z-index: 6; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.25); }
+.story-music iframe { display: block; border: 0; }
+.story.no-music .tap { bottom: 0; }
+.story.no-music .card { padding-bottom: 40px; }
