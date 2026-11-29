@@ -9,7 +9,7 @@
   const R = window.RECEIPT;
   const CATS = window.CATS;
   const items = R.items.map(it => ({ ...it, sum: Math.round(it.q * it.p * 100) / 100 }));
-  const drinks = items.filter(it => it.cat !== "food");
+  const drinks = items;
 
   const eur = (n, d = 2) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
   const num = (n, d = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -17,10 +17,10 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Plausibilitätscheck: Bon-Summe muss stimmen, sonst laut scheitern.
+  // Plausibilitätscheck: Summe der Zeilen muss zur Getränkesumme passen, sonst laut scheitern.
   const computed = items.reduce((s, it) => s + it.sum, 0);
   if (Math.abs(computed - R.total) > 0.005) {
-    console.error(`Bon-Summe passt nicht: berechnet ${computed.toFixed(2)} vs. Bon ${R.total.toFixed(2)}`);
+    console.error(`Getränkesumme passt nicht: berechnet ${computed.toFixed(2)} vs. erwartet ${R.total.toFixed(2)}`);
   }
 
   // ---------- Aggregationen ----------
@@ -30,7 +30,7 @@
     c.sum += it.sum; c.q += it.q; c.liters += (it.l || 0) * it.q;
   }
   const catList = Object.values(byCat).sort((a, b) => b.q - a.q);
-  const drinkCats = catList.filter(c => c.key !== "food");
+  const drinkCats = catList;
   const drinkCount = drinks.reduce((s, it) => s + it.q, 0);
   const sortNames = new Set(drinks.map(it => it.name.replace(/ \(.*\)$/, ""))).size;
 
@@ -277,7 +277,6 @@
     const dx = e.changedTouches[0].clientX - tx; tx = null;
     if (Math.abs(dx) > 50) { stopShow(); go(dx < 0 ? 1 : -1); }
   });
-  $("#orig-btn").addEventListener("click", () => openLb([{ src: "assets/kassenbon.jpg", alt: "Originaler Kassenbon" }], 0));
 
   // ---------- Galerie ----------
   function repoInfo() {

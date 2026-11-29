@@ -11,7 +11,6 @@
   --paper: #fbf8f1;
   --paper-ink: #2a2533;
 
-  --c-food: #f2c65c;
   --c-beer: #e8963a;
   --c-nabeer: #b9a37a;
   --c-bubbles: #f7e3a3;
@@ -174,8 +173,7 @@ h2 { font-size: clamp(38px, 7vw, 80px); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--ink-2); transition: background .15s, color .15s; }
 .chip[aria-pressed="true"] { background: var(--ink); color: #1c1526; border-color: var(--ink); }
-.receipt-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-@media (max-width: 760px) { .receipt-grid { grid-template-columns: 1fr; } }
+.receipt-grid { max-width: 560px; }
 .paper {
   background: var(--paper); color: var(--paper-ink); font: 13px/1.5 var(--mono);
   padding: 24px 20px 28px; border-radius: 4px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6);
@@ -194,10 +192,6 @@ h2 { font-size: clamp(38px, 7vw, 80px); }
 .paper li .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
 .paper-total { display: flex; justify-content: space-between; font: 700 20px var(--mono); border-top: 2px solid var(--paper-ink); margin-top: 12px; padding-top: 10px; }
 .paper-foot { text-align: center; margin-top: 14px; color: #7a7287; }
-.original { margin: 0; }
-.original button { padding: 0; border: 0; background: none; border-radius: 16px; overflow: hidden; display: block; transform: rotate(1.2deg); box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); }
-.original img { max-height: 60vh; object-fit: cover; }
-.original figcaption { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
 /* ---------- Gallery ---------- */
 .gallery-slide { justify-content: flex-start; padding-top: 96px; }

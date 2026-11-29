@@ -1,14 +1,13 @@
 // Transkription des Kassenbons, Café Deichdiele, Nacht 28./29.11.2026.
-// Summe aller Positionen = 2672.50 EUR (= "Gesamt" auf dem Bon).
+// Nur Getränke. Summe = 1672.50 EUR (Bon-Gesamt abzüglich der Essens-Position, die hier bewusst fehlt).
 // Zwei Zeilen sind auf dem Bon verwischt; Preise passen, Namen sind geraten (note).
-// cat: food | beer | nabeer | bubbles | wine | cocktail | shot | soft | coffee
+// cat: beer | nabeer | bubbles | wine | cocktail | shot | soft | coffee
 // l = Liter pro Einheit (nur wo auf dem Bon angegeben bzw. eindeutig)
 window.RECEIPT = {
   venue: "Café Deichdiele",
   place: "Veringstraße, Hamburg-Wilhelmsburg",
-  total: 2672.50,
+  total: 1672.50,
   items: [
-    { q: 50, p: 20.00, name: "Catering", cat: "food" },
     { q: 66, p: 4.00, name: "Crémant 0,1 l", cat: "bubbles", l: 0.1 },
     { q: 7, p: 3.60, name: "Ratsherrn Alkoholfrei", cat: "nabeer", l: 0.33 },
     { q: 2, p: 4.20, name: "Espresso doppelt", cat: "coffee" },
@@ -56,7 +55,6 @@ window.RECEIPT = {
 };
 
 window.CATS = {
-  food:     { label: "Catering",          emoji: "🍽️", color: "var(--c-food)" },
   beer:     { label: "Bier",              emoji: "🍺", color: "var(--c-beer)" },
   nabeer:   { label: "Bier alkoholfrei",  emoji: "🫗", color: "var(--c-nabeer)" },
   bubbles:  { label: "Blubber",           emoji: "🥂", color: "var(--c-bubbles)" },
