@@ -229,3 +229,27 @@ h2 { font-size: clamp(38px, 7vw, 80px); }
 .outro .lede { margin-left: auto; margin-right: auto; }
 .outro .fine { margin: 0 auto 32px; }
 .paper b { color: inherit; }
+
+/* ---------- Story ---------- */
+.story { margin-top: 32px; margin-bottom: 0; max-width: 46ch; }
+.acts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; position: relative; }
+.acts::before { content: ""; position: absolute; left: 27px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(var(--gold), var(--coral), var(--c-shot)); opacity: .5; }
+.acts li { display: grid; grid-template-columns: 56px 1fr; gap: 18px; align-items: start; }
+.act-no { width: 56px; height: 56px; border-radius: 50%; background: var(--bg-2); border: 2px solid var(--gold); display: grid; place-items: center; font: italic 700 22px var(--serif); color: var(--gold); position: relative; z-index: 1; }
+.act-hot .act-no { background: var(--coral); border-color: var(--coral); color: #1c1526; animation: wobble 2.4s ease-in-out infinite; }
+.acts h3 { font: 700 24px/1.2 var(--serif); margin: 4px 0 2px; }
+.act-num { font: 13px var(--mono); color: var(--coral); margin: 0 0 4px; letter-spacing: .04em; }
+.acts p:not(.act-num) { margin: 0; color: var(--ink-2); max-width: 60ch; }
+.sub-h { font: 700 26px/1.2 var(--serif); color: var(--ink); margin: 32px 0 6px; }
+.tug { display: grid; gap: 10px; margin: 14px 0 22px; }
+.tug-row { display: grid; grid-template-columns: 150px 1fr 54px; gap: 12px; align-items: center; font-size: 15px; }
+.tug-row b { font-family: var(--mono); text-align: right; }
+.tug-bar { height: 14px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+.tug-bar span { display: block; height: 100%; width: 0; border-radius: 99px; transition: width 1.6s cubic-bezier(.2,.8,.2,1); }
+.tug-bar.caf span { background: linear-gradient(90deg, #8a5a3c, var(--gold)); }
+.tug-bar.zzz span { background: linear-gradient(90deg, var(--c-shot), var(--coral)); }
+@media (max-width: 520px) { .tug-row { grid-template-columns: 1fr 48px; } .tug-lbl { grid-column: 1 / -1; } }
+.forecast { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.forecast li { background: rgba(255,255,255,.05); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.forecast span { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.forecast b { font-size: 16px; }

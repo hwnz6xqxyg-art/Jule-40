@@ -112,17 +112,15 @@
   // ---------- MVP / Koffein ----------
   const espressoShots = items.filter(it => it.cat === "coffee" || it.name === "Espresso Martini")
     .reduce((s, it) => s + it.q * (it.name === "Espresso doppelt" ? 2 : 1), 0);
-  const coffees = items.filter(it => it.cat === "coffee").reduce((s, it) => s + it.q, 0);
-  $("#caf-other").textContent = coffees;
   $("#caf-shots").textContent = espressoShots;
 
   // ---------- Liter ----------
   const L = k => byCat[k]?.liters || 0;
   const literCards = [
-    { k: "beer", label: "Bier", sub: "≈ " + num(L("beer") / 0.5) + " große Gläser", color: "var(--c-beer)" },
-    { k: "bubbles", label: "Blubber", sub: "Crémant & Prosecco (ohne die 2 Flaschen)", color: "var(--c-bubbles)" },
-    { k: "soft", label: "Wasser & Softdrinks", sub: "Die stillen Helden", color: "var(--c-soft)" },
-    { k: "wine", label: "Wein & Schorle", sub: "Weißwein-Fraktion", color: "var(--c-wine)" }
+    { k: "beer", label: "Bier", sub: "Fast ein ganzes 50-Liter-Fass – nur eben verteilt auf 105 Gläser.", color: "var(--c-beer)" },
+    { k: "bubbles", label: "Blubber", sub: "Genug, um viereinhalb Wasserkocher mit Crémant zu füllen. Bitte nicht nachmachen.", color: "var(--c-bubbles)" },
+    { k: "soft", label: "Wasser & Softdrinks", sub: "Klingt nach viel. Wartet auf Kapitel 7.", color: "var(--c-soft)" },
+    { k: "wine", label: "Wein & Schorle", sub: "Die Weißwein-Fraktion: klein, aber sehr konsequent.", color: "var(--c-wine)" }
   ];
   const maxL = Math.max(...literCards.map(c => L(c.k)));
   const litersBox = $("#liters");
@@ -137,19 +135,25 @@
   $("#vs-water").dataset.count = water;
   $("#vs-booze").dataset.count = booze;
   $("#ratio-water").dataset.w = water / (water + booze) * 100;
-  $("#hydro-text").innerHTML = `Auf jedes Wasser kamen <b>${num(booze / water, 1)}</b> alkoholische Getränke. Die Empfehlung „ein Glas Wasser pro Drink“ wurde damit zu <b>${num(water / booze * 100)} %</b> erfüllt.`;
+  $("#hydro-text").innerHTML = `Auf jedes Wasser kamen <b>${num(booze / water, 1)}</b> alkoholische Getränke. Die alte Regel „ein Glas Wasser pro Drink“ wurde damit zu <b>${num(water / booze * 100)} %</b> erfüllt. Das reicht nicht ganz für die Versetzung, aber für eine gute Geschichte.`;
+  $("#tug-caf").dataset.w = espressoShots / booze * 100;
+  $("#tug-zzz").dataset.w = 100;
+  $("#tug-caf-n").textContent = espressoShots + "×";
+  $("#tug-zzz-n").textContent = booze + "×";
 
   // ---------- Awards ----------
   const shots = items.filter(it => it.cat === "shot");
   const awards = [
-    { em: "🥂", h: "Crémant-Lawine", p: `66 Gläser Crémant – das sind <b>${num(66 / 40, 2)}</b> pro Lebensjahr. Geht doch.` },
-    { em: "🍺", h: "Zwickel schlägt Pils", p: `${byName("Zwickel")} Zwickel vs. ${byName("Pils")} Pils. Hamburg hat entschieden.` },
-    { em: "🦄", h: "Einhorn des Abends", p: "Genau <b>ein</b> Moscow Mule, <b>ein</b> Mojito und <b>eine</b> Himbeerlimonade. Ihr wisst, wer ihr seid." },
-    { em: "🥃", h: "Kurz & schmerzlos", p: `${shots.reduce((s, it) => s + it.q, 0)} Kurze, davon 5 Deichbruch – der Lokalpatriotismus lebt.` },
-    { em: "🌙", h: "Der Absacker", p: "Letzte Zeile auf dem Bon: <b>ein</b> kleines Pils. Irgendwer wollte einfach nicht nach Hause." },
-    { em: "🕵️", h: "Ungelöstes Rätsel", p: "Ein Kurzer ist auf dem Bon unlesbar verwischt. Der Fall bleibt offen." },
-    { em: "🧃", h: "Team Nüchtern", p: `${items.filter(it => it.cat === "nabeer").reduce((s, it) => s + it.q, 0)} alkoholfreie Biere und ${water} Wasser. Respekt an die Fahrer:innen.` },
-    { em: "🍽️", h: "Grundlage geschaffen", p: "50 Portionen Catering. Ohne die wäre Kapitel 6 anders ausgegangen." }
+    { em: "🥂", h: "Die Anstoß-Brigade", p: `66 Gläser Crémant – <b>${num(66 / 40, 2)}</b> pro Lebensjahr. Angestoßen wurde gründlich, und zwar auf jedes einzelne.` },
+    { em: "🍺", h: "Die Zwickel-Lobby", p: `${byName("Zwickel")} Zwickel gegen ${byName("Pils")} Pils. Naturtrüb hat gewonnen, und niemand hat Nachzählung beantragt.` },
+    { em: "🎳", h: "The Dude", p: "Drei White Russians. Irgendwer hier hat den Abend mit großer innerer Ruhe verbracht." },
+    { em: "🌊", h: "Die Deich-Patrioten", p: "5× Deichbruch. In Wilhelmsburg nimmt man das wörtlich – zum Glück nur flüssig." },
+    { em: "🧉", h: "Die Nachtschicht", p: "3× Club-Mate. Wer auf einer Party Mate bestellt, hat noch etwas vor. Oder muss morgen früh raus." },
+    { em: "🦄", h: "Die Solisten", p: "Je <b>ein</b> Moscow Mule, Mojito, Obstler und Limoncello. Und eine Himbeerlimonade. Menschen mit einem sehr eigenen Plan." },
+    { em: "🚗", h: "Team Vernunft", p: `${items.filter(it => it.cat === "nabeer").reduce((s, it) => s + it.q, 0)} alkoholfreie Biere. Irgendwer musste ja alle heil nach Hause bringen. Danke.` },
+    { em: "☕", h: "Die Kaffee-Puristen", p: "Fünfmal wurde Kaffee bestellt – ganz ohne Wodka drin. Die Mutigsten des Abends." },
+    { em: "🕵️", h: "Der große Unbekannte", p: "Ein Kurzer ist auf dem Bon unlesbar verwischt. Der Fall bleibt offen. Der Täter auch." },
+    { em: "🌙", h: "Der letzte Mensch am Tresen", p: "Ein kleines Pils, letzte Zeile auf dem Bon. Wer es war? Fragt das Geburtstagskind." }
   ];
   function byName(prefix) { return items.filter(it => it.name.startsWith(prefix)).reduce((s, it) => s + it.q, 0); }
   const aw = $("#awards");
@@ -192,7 +196,7 @@
     if (fired.has(s)) return;
     fired.add(s);
     s.querySelectorAll("[data-count]").forEach(countUp);
-    s.querySelectorAll(".fill[data-w], .ratio span[data-w]").forEach(f => f.style.width = f.dataset.w + "%");
+    s.querySelectorAll(".fill[data-w], .ratio span[data-w], .tug-bar span[data-w]").forEach(f => f.style.width = f.dataset.w + "%");
     s.querySelectorAll(".liquid[data-h]").forEach(f => f.style.height = Math.max(6, f.dataset.h * 0.92) + "%");
     if (s.classList.contains("mvp")) burst(0.5, 0.4, 60);
   };
