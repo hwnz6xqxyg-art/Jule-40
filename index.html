@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jule 4.0</title>
+  <meta name="description" content="Jule wird 40 – Birthday Insights, Kassenbon-Analyse und alle Fotos vom Fest im Café Deichdiele.">
+  <meta property="og:title" content="Jule 4.0 – Birthday Insights">
+  <meta property="og:description" content="Der Kassenbon als Quartalsbericht. Und alle Fotos vom Fest.">
+  <meta property="og:image" content="assets/kassenbon.jpg">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥂</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <nav class="dots" aria-label="Kapitel"></nav>
+
+  <main id="deck">
+    <!-- 1 · Titel -->
+    <section class="slide hero" data-title="Start">
+      <p class="kicker">Release Notes · 28.11.2026 · Café Deichdiele</p>
+      <h1>Jule <span class="big">4.0</span></h1>
+      <p class="lede">Der offizielle <em>Birthday-Insights-Report</em>.<br>Geprüft, gezählt und leicht verschwommen.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#insights">Zu den Zahlen ↓</a>
+        <a class="btn ghost" href="#fotos">Direkt zu den Fotos 📸</a>
+      </div>
+      <button class="confetti-btn" type="button" aria-label="Mehr Konfetti">🎉</button>
+    </section>
+
+    <!-- 2 · KPIs -->
+    <section class="slide" id="insights" data-title="KPIs">
+      <p class="kicker">Kapitel 1 · Executive Summary</p>
+      <h2>Die Nacht in vier Zahlen</h2>
+      <div class="kpis">
+        <div class="kpi"><span class="num" data-count="2672.5" data-dec="2" data-suffix=" €">0</span><span class="lbl">Gesamtumsatz laut Bon</span></div>
+        <div class="kpi"><span class="num" id="kpi-drinks">0</span><span class="lbl">Getränke über die Theke</span></div>
+        <div class="kpi"><span class="num" id="kpi-year">0</span><span class="lbl">pro Lebensjahr – Jule hat sich gut gehalten</span></div>
+        <div class="kpi"><span class="num" id="kpi-sorts">0</span><span class="lbl">verschiedene Sorten bestellt</span></div>
+      </div>
+      <p class="fine">Ein Bon, ein Tisch, eine Legende. Gedruckt am 29.11. – danach wurde nur noch gefeiert, nicht mehr gebucht.</p>
+    </section>
+
+    <!-- 3 · Kategorien -->
+    <section class="slide" data-title="Mix">
+      <p class="kicker">Kapitel 2 · Portfolio</p>
+      <h2>Wohin das Geld floss</h2>
+      <div class="split">
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 200 200" role="img" aria-labelledby="donut-t"><title id="donut-t">Umsatz nach Kategorie</title></svg>
+          <div class="donut-center"><span id="donut-val">2.672,50 €</span><span id="donut-lbl">Umsatz gesamt</span></div>
+        </div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <p class="fine">Tipp: Über eine Kategorie fahren oder tippen.</p>
+    </section>
+
+    <!-- 4 · Top-Liste -->
+    <section class="slide" data-title="Charts">
+      <p class="kicker">Kapitel 3 · Die Charts</p>
+      <h2>Top 10 nach Stückzahl</h2>
+      <ol class="bars" id="topbars"></ol>
+    </section>
+
+    <!-- 5 · MVP -->
+    <section class="slide mvp" data-title="MVP">
+      <p class="kicker">Kapitel 4 · Drink of the Night</p>
+      <div class="mvp-card">
+        <div class="trophy" aria-hidden="true">🏆</div>
+        <h2>Espresso Martini</h2>
+        <p class="mvp-stats"><b>27×</b> bestellt · <b>221,40 €</b> · bester Cocktail mit Abstand</p>
+        <p>Zusammen mit <b id="caf-other">5</b> Kaffees ergibt das <b id="caf-shots">32</b> Espresso-Shots. Wer danach schlafen konnte, meldet sich bitte bei der Wissenschaft.</p>
+        <div class="meter" aria-hidden="true"><span id="caf-meter"></span></div>
+        <p class="fine">Koffein-Meter: Skala nach oben offen.</p>
+      </div>
+    </section>
+
+    <!-- 6 · Liter -->
+    <section class="slide" data-title="Liter">
+      <p class="kicker">Kapitel 5 · Volumen</p>
+      <h2>In Litern gemessen</h2>
+      <div class="liters" id="liters"></div>
+      <p class="fine">Nur Getränke mit Mengenangabe auf dem Bon. Die zwei Flaschen Prosecco à 28 € sind nicht mitgezählt – das Ergebnis ist also konservativ.</p>
+    </section>
+
+    <!-- 7 · Hydration -->
+    <section class="slide" data-title="Wasser">
+      <p class="kicker">Kapitel 6 · Verantwortung</p>
+      <h2>Hydration-Index</h2>
+      <div class="vs">
+        <div class="vs-side"><span class="vs-num" id="vs-water">0</span><span class="vs-lbl">💧 Wasser</span></div>
+        <div class="vs-mid">vs.</div>
+        <div class="vs-side"><span class="vs-num" id="vs-booze">0</span><span class="vs-lbl">🍻 Alkoholisches</span></div>
+      </div>
+      <div class="ratio" aria-hidden="true"><span id="ratio-water"></span></div>
+      <p class="lede small" id="hydro-text"></p>
+      <p class="fine">Wasser leise: 36 · Wasser laut: 8. Das Team Sprudel hat verloren, aber mit Haltung.</p>
+    </section>
+
+    <!-- 8 · Awards -->
+    <section class="slide" data-title="Awards">
+      <p class="kicker">Kapitel 7 · Die Preisverleihung</p>
+      <h2>Awards der Nacht</h2>
+      <div class="awards" id="awards"></div>
+    </section>
+
+    <!-- 9 · Kassenbon -->
+    <section class="slide receipt-slide" data-title="Bon">
+      <p class="kicker">Kapitel 8 · Beweisstück A</p>
+      <h2>Der Bon, Zeile für Zeile</h2>
+      <div class="chips" id="chips" role="toolbar" aria-label="Nach Kategorie filtern"></div>
+      <div class="receipt-grid">
+        <div class="paper" id="paper">
+          <div class="paper-head">
+            <b>CAFÉ DEICHDIELE</b><br>Hamburg-Wilhelmsburg<br>29-11-2026 · POS 001<br>Bedienung: Chef
+          </div>
+          <ul id="lines"></ul>
+          <div class="paper-total"><span>GESAMT</span><span id="paper-total">2.672,50 €</span></div>
+          <div class="paper-foot">Ritirare lo scontrino alla cassa ✂︎</div>
+        </div>
+        <figure class="original">
+          <button type="button" id="orig-btn" aria-label="Originalbon groß anzeigen"><img src="assets/kassenbon.jpg" alt="Foto des originalen Kassenbons" width="1512" height="2016" loading="lazy"></button>
+          <figcaption>Das Original. Leicht zerknittert, wie wir alle.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 10 · Fotos -->
+    <section class="slide gallery-slide" id="fotos" data-title="Fotos">
+      <p class="kicker">Kapitel 9 · Das Fotoalbum</p>
+      <h2>Wie es aussah</h2>
+      <div class="gallery-actions">
+        <button class="btn" type="button" id="slideshow-btn" disabled>▶ Diashow starten</button>
+        <span class="fine" id="gallery-status">Fotos werden geladen …</span>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+
+    <!-- 11 · Outro -->
+    <section class="slide outro" data-title="Ende">
+      <h2>Happy Birthday, Jule! 🎂</h2>
+      <p class="lede">Version 4.0 läuft stabil. Keine bekannten Bugs.<br>Nächstes Major-Release: geplant für 2036.</p>
+      <p class="fine">Danke an alle, die da waren – und an das Café Deichdiele fürs Durchhalten.</p>
+      <button class="btn" type="button" id="again">Nochmal Konfetti 🎉</button>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lb-close" type="button" aria-label="Schließen">✕</button>
+    <button class="lb-prev" type="button" aria-label="Vorheriges Foto">‹</button>
+    <img id="lb-img" alt="">
+    <button class="lb-next" type="button" aria-label="Nächstes Foto">›</button>
+    <div class="lb-count" id="lb-count"></div>
+  </div>
+
+  <script src="data/receipt.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
