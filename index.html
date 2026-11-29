@@ -2,204 +2,98 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jule 4.0</title>
-  <meta name="description" content="Jule wird 40 – Birthday Insights, Kassenbon-Analyse und alle Fotos vom Fest im Café Deichdiele.">
-  <meta property="og:title" content="Jule 4.0 – Birthday Insights">
-  <meta property="og:description" content="Der Kassenbon als Quartalsbericht. Und alle Fotos vom Fest.">
+  <meta name="description" content="Jule wird 40 – der Rückblick auf die Nacht im Café Deichdiele, mit Fotos und Soundtrack.">
+  <meta property="og:title" content="Jule 4.0 – Der Rückblick">
+  <meta property="og:description" content="347 Getränke, 27 Espresso Martinis, eine Nacht. Plus alle Fotos.">
+  <meta name="theme-color" content="#12101c">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥂</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <nav class="dots" aria-label="Kapitel"></nav>
+  <!-- Startseite -->
+  <header class="landing">
+    <div class="blob b1" aria-hidden="true"></div>
+    <div class="blob b2" aria-hidden="true"></div>
+    <div class="blob b3" aria-hidden="true"></div>
+    <div class="landing-inner">
+      <p class="kicker">28.11.2026 · Café Deichdiele</p>
+      <h1><span>Jule</span> <span class="v">4.0</span></h1>
+      <p class="tag">Der Rückblick. <b>347 Getränke</b>, eine Nacht, keine Gnade.</p>
+      <button class="btn big" type="button" id="start">▶ Rückblick starten</button>
+      <nav class="quick">
+        <a href="#fotos">📸 Fotos</a>
+        <a href="#musik">🎧 Soundtrack</a>
+        <a href="#bon">🧾 Der Bon</a>
+      </nav>
+    </div>
+  </header>
 
-  <main id="deck">
-    <!-- 1 · Titel -->
-    <section class="slide hero" data-title="Start">
-      <p class="kicker">Release Notes · 28.11.2026 · Café Deichdiele</p>
-      <h1>Jule <span class="big">4.0</span></h1>
-      <p class="lede">Eine Nacht. Ein Kassenbon. <em>347 Getränke.</em><br>Hier ist, was wirklich passiert ist.</p>
-      <div class="hero-actions">
-        <a class="btn" href="#insights">Die Geschichte ↓</a>
-        <a class="btn ghost" href="#fotos">Direkt zu den Fotos 📸</a>
-      </div>
-      <button class="confetti-btn" type="button" aria-label="Mehr Konfetti">🎉</button>
-    </section>
-
-    <!-- 2 · KPIs -->
-    <section class="slide" id="insights" data-title="Zahlen">
-      <p class="kicker">Kapitel 1 · Executive Summary</p>
-      <h2>Die Nacht in vier Zahlen</h2>
-      <div class="kpis">
-        <div class="kpi"><span class="num" id="kpi-drinks">0</span><span class="lbl">Getränke. Statistisch eine ganze Menge. Gefühlt noch mehr.</span></div>
-        <div class="kpi"><span class="num" id="kpi-year">0</span><span class="lbl">Getränke pro Lebensjahr – und bei höchstens 40 Gästen mindestens genauso viele pro Kopf. 40 Jahre, 40 Leute: kein Zufall, sondern Planung.</span></div>
-        <div class="kpi"><span class="num" id="kpi-beer">0</span><span class="lbl">Liter Bier. Fast ein ganzes 50-Liter-Fass – nur eben in Gläsern.</span></div>
-        <div class="kpi"><span class="num" id="kpi-sorts">0</span><span class="lbl">verschiedene Sorten. Die Karte wurde nicht gelesen, sie wurde abgearbeitet.</span></div>
-      </div>
-    </section>
-
-    <!-- 3 · Fünf Akte -->
-    <section class="slide" data-title="Akte">
-      <p class="kicker">Kapitel 2 · Das Drehbuch</p>
-      <h2>Der Abend in fünf Akten</h2>
-      <ol class="acts">
-        <li>
-          <span class="act-no">I</span>
-          <div><h3>Ankommen</h3><p class="act-num">66× Crémant</p>
-          <p>Man umarmt sich, man stößt an. Dann noch mal. Dann 64 weitere Male. Niemand zählt mit – außer der Kasse.</p></div>
-        </li>
-        <li>
-          <span class="act-no">II</span>
-          <div><h3>Die Bier-Phase</h3><p class="act-num">105 Bier · davon 52 Zwickel</p>
-          <p>Gespräche über Arbeit, Altbau und Kita-Plätze. Alles noch sehr zivilisiert. Man ist ja jetzt 40.</p></div>
-        </li>
-        <li class="act-hot">
-          <span class="act-no">III</span>
-          <div><h3>Die Koffein-Wende</h3><p class="act-num">27× Espresso Martini</p>
-          <p>Jemand sagt: „Ich bin eigentlich schon müde.“ Jemand anderes sagt: „Ich hab da was.“ Ab hier gibt es kein Zurück mehr.</p></div>
-        </li>
-        <li>
-          <span class="act-no">IV</span>
-          <div><h3>Die Eskalation</h3><p class="act-num">28 weitere Cocktails · 16 Kurze</p>
-          <p>Dark &amp; Stormy, White Russian, Spritz. Dann Averna – sechsmal. Dann Deichbruch – fünfmal. Der Name war Programm.</p></div>
-        </li>
-        <li>
-          <span class="act-no">V</span>
-          <div><h3>Der Absacker</h3><p class="act-num">1× Pils 0,3 l</p>
-          <p>Das Licht geht an, die Stühle gehen hoch. Ein Mensch bestellt noch ein kleines Pils. Letzte Zeile auf dem Bon. Legende.</p></div>
-        </li>
-      </ol>
-      <p class="fine">Dramaturgie frei nach der Reihenfolge auf dem Bon. Historiker:innen dürfen widersprechen.</p>
-    </section>
-
-    <!-- 4 · Kategorien -->
-    <section class="slide" data-title="Mix">
-      <p class="kicker">Kapitel 3 · Die Zusammensetzung</p>
-      <h2>Was getrunken wurde</h2>
-      <div class="split">
-        <div class="donut-wrap">
-          <svg id="donut" viewBox="0 0 200 200" role="img" aria-labelledby="donut-t"><title id="donut-t">Getränke nach Kategorie</title></svg>
-          <div class="donut-center"><span id="donut-val">347</span><span id="donut-lbl">Getränke</span></div>
-        </div>
-        <ul class="legend" id="legend"></ul>
-      </div>
-      <p class="lede small story">Bier gewinnt nach Stückzahl. Blubber hat das bessere Marketing. Und 58 Wasser &amp; Softdrinks haben tapfer dagegengehalten.</p>
-    </section>
-
-    <!-- 5 · Top-Liste -->
-    <section class="slide" data-title="Charts">
-      <p class="kicker">Kapitel 4 · Die Charts</p>
-      <h2>Hamburg hat abgestimmt</h2>
-      <ol class="bars" id="topbars"></ol>
-      <p class="lede small story">Zwickel schlägt Pils <b>52 : 20</b>. Das Volk hat gesprochen, und es wollte es naturtrüb.</p>
-    </section>
-
-    <!-- 6 · Schlaf-Bilanz -->
-    <section class="slide mvp" data-title="Schlaf">
-      <p class="kicker">Kapitel 5 · Drink of the Night</p>
-      <div class="mvp-card">
-        <div class="trophy" aria-hidden="true">🏆</div>
-        <h2>Espresso Martini</h2>
-        <p class="mvp-stats"><b>27×</b> bestellt · Cocktail der Nacht mit Abstand</p>
-        <p>Zusammen mit dem übrigen Kaffee ergibt das <b id="caf-shots">34</b> Espresso-Shots. Wer danach schlafen konnte, meldet sich bitte bei der Wissenschaft.</p>
-        <h3 class="sub-h">Die Schlaf-Bilanz</h3>
-        <p>Der Körper bekam in dieser Nacht widersprüchliche Anweisungen:</p>
-        <div class="tug" aria-hidden="true">
-          <div class="tug-row"><span class="tug-lbl">☕ „Bleib wach!“</span><span class="tug-bar caf"><span data-w="" id="tug-caf"></span></span><b id="tug-caf-n">34×</b></div>
-          <div class="tug-row"><span class="tug-lbl">🛌 „Leg dich hin!“</span><span class="tug-bar zzz"><span data-w="" id="tug-zzz"></span></span><b id="tug-zzz-n">273×</b></div>
-        </div>
-        <ul class="forecast">
-          <li><span>Einschlafen</span><b>theoretisch möglich</b></li>
-          <li><span>Durchschlafen</span><b>nicht im Angebot</b></li>
-          <li><span>Sonntag</span><b>gestrichen</b></li>
-          <li><span>Montag</span><b>wird schwierig</b></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- 7 · Liter -->
-    <section class="slide" data-title="Liter">
-      <p class="kicker">Kapitel 6 · Volumen</p>
-      <h2>In Litern gemessen</h2>
-      <div class="liters" id="liters"></div>
-      <p class="fine">Nur Getränke mit Mengenangabe auf dem Bon. Die zwei Flaschen Prosecco sind nicht mitgezählt – die Wahrheit ist also noch nasser.</p>
-    </section>
-
-    <!-- 8 · Hydration -->
-    <section class="slide" data-title="Wasser">
-      <p class="kicker">Kapitel 7 · Verantwortung</p>
-      <h2>Die Party war laut. Das Wasser war leise.</h2>
-      <div class="vs">
-        <div class="vs-side"><span class="vs-num" id="vs-water">0</span><span class="vs-lbl">💧 Wasser</span></div>
-        <div class="vs-mid">vs.</div>
-        <div class="vs-side"><span class="vs-num" id="vs-booze">0</span><span class="vs-lbl">🍻 Alkoholisches</span></div>
-      </div>
-      <div class="ratio" aria-hidden="true"><span id="ratio-water"></span></div>
-      <p class="lede small" id="hydro-text"></p>
-      <p class="fine">36× Wasser leise, nur 8× Wasser laut. Wenigstens einer hat an diesem Abend die Stimme geschont.</p>
-    </section>
-
-    <!-- 9 · Besetzung -->
-    <section class="slide" data-title="Besetzung">
-      <p class="kicker">Kapitel 8 · In den Rollen</p>
-      <h2>Die Besetzung</h2>
-      <div class="awards" id="awards"></div>
-      <p class="fine">Alle Figuren sind aus dem Bon abgeleitet. Ähnlichkeiten mit anwesenden Personen sind ausdrücklich beabsichtigt.</p>
-    </section>
-
-    <!-- 10 · Kassenbon -->
-    <section class="slide receipt-slide" data-title="Bon">
-      <p class="kicker">Kapitel 9 · Beweisstück A</p>
-      <h2>Der Bon, Zeile für Zeile</h2>
-      <div class="chips" id="chips" role="toolbar" aria-label="Nach Kategorie filtern"></div>
-      <div class="receipt-grid">
-        <div class="paper" id="paper">
-          <div class="paper-head">
-            <b>CAFÉ DEICHDIELE</b><br>Hamburg-Wilhelmsburg<br>29-11-2026 · POS 001<br>Bedienung: Chef
-          </div>
-          <ul id="lines"></ul>
-          <div class="paper-total"><span>GETRÄNKE</span><span id="paper-total">347</span></div>
-          <div class="paper-foot">Ritirare lo scontrino alla cassa ✂︎</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 11 · Soundtrack -->
-    <section class="slide" id="musik" data-title="Musik">
-      <p class="kicker">Kapitel 10 · Der Soundtrack</p>
+  <main>
+    <!-- Soundtrack -->
+    <section class="sec" id="musik">
+      <p class="kicker">Der Soundtrack</p>
       <h2>Was dabei lief</h2>
-      <p class="lede small">Die Musik zu 347 Getränken. Kopfhörer auf, Espresso Martini optional.</p>
       <div class="spotify">
         <iframe title="Spotify-Playlist zum Fest" src="https://open.spotify.com/embed/playlist/0uMcf2ytvDEw5I2m2D1G4j?utm_source=generator&amp;theme=0" width="100%" height="452" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
       </div>
       <p class="fine"><a href="https://open.spotify.com/playlist/0uMcf2ytvDEw5I2m2D1G4j" target="_blank" rel="noopener">In Spotify öffnen ↗</a></p>
     </section>
 
-    <!-- 12 · Fotos -->
-    <section class="slide gallery-slide" id="fotos" data-title="Fotos">
-      <p class="kicker">Kapitel 11 · Die Beweisfotos</p>
+    <!-- Fotos -->
+    <section class="sec" id="fotos">
+      <p class="kicker">Die Beweisfotos</p>
       <h2>Und so sah das aus</h2>
       <div class="gallery-actions">
         <button class="btn" type="button" id="upload-btn" hidden>📤 Fotos hinzufügen</button>
-        <button class="btn ghost" type="button" id="slideshow-btn" disabled>▶ Diashow starten</button>
+        <button class="btn ghost" type="button" id="slideshow-btn" disabled>▶ Diashow</button>
         <span class="fine" id="gallery-status">Fotos werden geladen …</span>
       </div>
       <div class="gallery" id="gallery"></div>
     </section>
 
-    <!-- 13 · Outro -->
-    <section class="slide outro" data-title="Ende">
-      <h2>Happy Birthday, Jule! 🎂</h2>
-      <p class="lede">Version 4.0 läuft stabil.<br>Bekanntes Problem: Schlafmangel (siehe Kapitel 5).<br>Nächstes Major-Release: 2036.</p>
-      <p class="fine">Danke an alle, die da waren – und an das Café Deichdiele fürs Durchhalten.</p>
-      <button class="btn" type="button" id="again">Nochmal Konfetti 🎉</button>
+    <!-- Bon -->
+    <section class="sec" id="bon">
+      <p class="kicker">Beweisstück A</p>
+      <h2>Der Bon, Zeile für Zeile</h2>
+      <div class="chips" id="chips" role="toolbar" aria-label="Nach Kategorie filtern"></div>
+      <div class="paper">
+        <div class="paper-head">
+          <b>CAFÉ DEICHDIELE</b><br>Hamburg-Wilhelmsburg<br>29-11-2026 · POS 001<br>Bedienung: Chef
+        </div>
+        <ul id="lines"></ul>
+        <div class="paper-total"><span>GETRÄNKE</span><span id="paper-total">347</span></div>
+        <div class="paper-foot">Ritirare lo scontrino alla cassa ✂︎</div>
+      </div>
     </section>
+
+    <footer class="outro">
+      <h2>Happy Birthday, Jule! 🎂</h2>
+      <p>Version 4.0 läuft stabil. Bekanntes Problem: Schlafmangel.<br>Nächstes Major-Release: 2036.</p>
+      <div class="row">
+        <button class="btn" type="button" id="again">Nochmal Konfetti 🎉</button>
+        <button class="btn ghost" type="button" id="restart">▶ Rückblick nochmal</button>
+      </div>
+    </footer>
   </main>
+
+  <!-- Story-Player -->
+  <div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="Rückblick">
+    <div class="story-frame">
+      <div class="bars" id="bars"></div>
+      <button class="story-btn story-close" type="button" id="story-close" aria-label="Rückblick schließen">✕</button>
+      <button class="story-btn story-pause" type="button" id="story-pause" aria-label="Pause">❚❚</button>
+      <div class="cards" id="cards"></div>
+      <button class="tap tap-prev" type="button" aria-label="Zurück"></button>
+      <button class="tap tap-next" type="button" aria-label="Weiter"></button>
+    </div>
+  </div>
 
   <div class="lightbox" id="lightbox" hidden>
     <button class="lb-close" type="button" aria-label="Schließen">✕</button>

@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-  // Fallback, falls die Seite nicht unter <owner>.github.io/<repo>/ läuft (z. B. lokal).
   const CONFIG = window.JULE.CONFIG;
   const IMG_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
   const HEIC_EXT = /\.(heic|heif)$/i;
@@ -9,9 +8,7 @@
   const R = window.RECEIPT;
   const CATS = window.CATS;
   const items = R.items.map(it => ({ ...it, sum: Math.round(it.q * it.p * 100) / 100 }));
-  const drinks = items;
 
-  const eur = (n, d = 2) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
   const num = (n, d = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
   const $ = s => document.querySelector(s);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -23,141 +20,240 @@
     console.error(`Getränkesumme passt nicht: berechnet ${computed.toFixed(2)} vs. erwartet ${R.total.toFixed(2)}`);
   }
 
-  // ---------- Aggregationen ----------
+  // ---------- Kennzahlen ----------
+  const sumQ = f => items.filter(f).reduce((s, it) => s + it.q, 0);
   const byCat = {};
   for (const it of items) {
-    const c = byCat[it.cat] ||= { key: it.cat, sum: 0, q: 0, liters: 0 };
-    c.sum += it.sum; c.q += it.q; c.liters += (it.l || 0) * it.q;
+    const c = byCat[it.cat] ||= { key: it.cat, q: 0, liters: 0 };
+    c.q += it.q; c.liters += (it.l || 0) * it.q;
   }
   const catList = Object.values(byCat).sort((a, b) => b.q - a.q);
-  const drinkCats = catList;
-  const drinkCount = drinks.reduce((s, it) => s + it.q, 0);
-  const sortNames = new Set(drinks.map(it => it.name.replace(/ \(.*\)$/, ""))).size;
+  const drinkCount = sumQ(() => true);
+  const baseName = n => n.replace(/ \(.*\)$/, "");
+  const merged = {};
+  for (const it of items) (merged[baseName(it.name)] ||= { name: baseName(it.name), q: 0, cat: it.cat }).q += it.q;
+  const sortNames = Object.keys(merged).length;
+  const top5 = Object.values(merged).sort((a, b) => b.q - a.q).slice(0, 5);
+  const K = {
+    drinks: drinkCount,
+    perYear: drinkCount / 40,
+    sorts: sortNames,
+    beer: byCat.beer.q,
+    beerL: byCat.beer.liters,
+    bubblesL: byCat.bubbles.liters,
+    zwickel: sumQ(it => it.name.startsWith("Zwickel")),
+    pils: sumQ(it => it.name.startsWith("Pils")),
+    em: sumQ(it => it.name === "Espresso Martini"),
+    shots: items.filter(it => it.cat === "coffee" || it.name === "Espresso Martini").reduce((s, it) => s + it.q * (it.name === "Espresso doppelt" ? 2 : 1), 0),
+    booze: sumQ(it => ["beer", "bubbles", "wine", "cocktail", "shot"].includes(it.cat)),
+    waterQuiet: sumQ(it => it.name.startsWith("Wasser leise")),
+    waterLoud: sumQ(it => it.name.startsWith("Wasser laut")),
+    nabeer: byCat.nabeer.q,
+    whiteRussian: sumQ(it => it.name === "White Russian"),
+    deichbruch: sumQ(it => it.name.startsWith("Deichbruch"))
+  };
+  K.water = K.waterQuiet + K.waterLoud;
+  const topCat = catList[0];
 
-  // ---------- KPIs ----------
-  const kpiSet = (id, val, fmt) => { const e = document.getElementById(id); e.dataset.count = val; e.dataset.fmt = fmt; };
-  kpiSet("kpi-drinks", drinkCount, "int");
-  kpiSet("kpi-year", drinkCount / 40, "dec1");
-  kpiSet("kpi-sorts", sortNames, "int");
-  kpiSet("kpi-beer", byCat.beer.liters, "dec1");
+  // ---------- Story-Karten ----------
+  const a = (i, html, cls = "", tag = "div") => `<${tag} class="a ${cls}" style="--i:${i}">${html}</${tag}>`;
+  const count = (v, d = 0, suffix = "") => `<span data-count="${v}" data-dec="${d}" data-suffix="${suffix}">0</span>`;
+  const maxCat = catList[0].q;
+
+  const CARDS = [
+    { theme: "night", html: `
+      ${a(0, "Jule 4.0 · Rückblick", "kick")}
+      ${a(1, "Hey Jule.", "xl", "h2")}
+      ${a(2, "Du bist 40 geworden.<br>Und wir haben nachgezählt.", "l", "p")}
+      ${a(4, "Tippen zum Weiterblättern →", "hint", "p")}` },
+    { theme: "pink", html: `
+      ${a(0, "In einer einzigen Nacht gingen", "l", "p")}
+      ${a(1, count(K.drinks), "huge")}
+      ${a(2, "Getränke über die Theke.", "l", "p")}
+      ${a(3, `Das sind <b>${num(K.perYear, 1)}</b> pro Lebensjahr – und bei höchstens 40 Gästen mindestens genauso viele pro Kopf.`, "s", "p")}` },
+    { theme: "lime", html: `
+      ${a(0, "Ihr habt", "l", "p")}
+      ${a(1, count(K.sorts), "huge")}
+      ${a(2, "verschiedene Sorten bestellt.", "l", "p")}
+      ${a(3, "Die Karte wurde nicht gelesen.<br>Sie wurde abgearbeitet.", "s", "p")}` },
+    { theme: "orange", html: `
+      ${a(0, "Dein Top-Genre des Abends", "l", "p")}
+      ${a(1, CATS[topCat.key].label, "word")}
+      ${a(2, `<b>${K.beer}</b> Gläser, davon <b>${K.zwickel}</b> Zwickel.`, "l", "p")}
+      ${a(3, `Zwickel schlägt Pils ${K.zwickel} : ${K.pils}. Hamburg hat abgestimmt – und es wollte es naturtrüb.`, "s", "p")}` },
+    { theme: "mint", html: `
+      ${a(0, "Dein Mix", "l", "p")}
+      <ul class="mix">${catList.map((c, i) => a(i + 1, `<span class="ml">${CATS[c.key].emoji} ${CATS[c.key].label}</span><span class="mb"><i style="--w:${c.q / maxCat * 100}%"></i></span><span class="mc">${c.q}</span>`, "", "li")).join("")}</ul>` },
+    { theme: "blue", html: `
+      ${a(0, "Deine Top-Drinks", "l", "p")}
+      <ol class="top5">${top5.map((t, i) => a(i + 1, `<span class="n">${i + 1}</span><span class="t">${t.name}</span><span class="c">${t.q}×</span>`, "", "li")).join("")}</ol>
+      ${a(7, "Platz 2: Wasser. Ehrlich. Wir sind auch überrascht.", "s", "p")}` },
+    { theme: "purple", html: `
+      ${a(0, "Dein Drink des Abends", "l", "p")}
+      ${a(1, "Espresso<br>Martini", "word")}
+      ${a(2, count(K.em, 0, "×"), "huge")}
+      ${a(3, "Damit gehört diese Party vermutlich zu den koffeinhaltigsten 1&nbsp;% aller 40. Geburtstage.*", "s", "p")}
+      ${a(4, "* Nicht geprüft. Fühlt sich aber richtig an.", "foot", "p")}`, burst: true },
+    { theme: "night", html: `
+      ${a(0, "Die Schlaf-Bilanz", "word sm")}
+      ${a(1, "Dein Körper bekam in dieser Nacht widersprüchliche Anweisungen:", "s", "p")}
+      <div class="tug">
+        ${a(2, `<span class="tl">☕ „Bleib wach!“</span><span class="tb caf"><i style="--w:${K.shots / K.booze * 100}%"></i></span><b>${K.shots}×</b>`, "tr")}
+        ${a(3, `<span class="tl">🛌 „Leg dich hin!“</span><span class="tb zzz"><i style="--w:100%"></i></span><b>${K.booze}×</b>`, "tr")}
+      </div>
+      <ul class="forecast">
+        ${a(4, "<span>Einschlafen</span><b>theoretisch möglich</b>", "", "li")}
+        ${a(5, "<span>Durchschlafen</span><b>nicht im Angebot</b>", "", "li")}
+        ${a(6, "<span>Sonntag</span><b>gestrichen</b>", "", "li")}
+        ${a(7, "<span>Montag</span><b>wird schwierig</b>", "", "li")}
+      </ul>` },
+    { theme: "yellow", html: `
+      ${a(0, count(K.beerL, 1), "huge")}
+      ${a(1, "Liter Bier.", "l", "p")}
+      ${a(2, `Fast ein ganzes 50-Liter-Fass – nur eben verteilt auf ${K.beer} Gläser.`, "s", "p")}
+      ${a(3, `Dazu <b>${num(K.bubblesL, 1)} l</b> Blubber. Das sind viereinhalb Wasserkocher voller Crémant.`, "s", "p")}` },
+    { theme: "cyan", html: `
+      ${a(0, "Die Party war laut.", "l", "p")}
+      ${a(1, "Das Wasser war leise.", "l", "p")}
+      <div class="duo">
+        ${a(2, `<span>${count(K.waterQuiet)}</span>Wasser leise`)}
+        ${a(3, `<span>${count(K.waterLoud)}</span>Wasser laut`)}
+      </div>
+      ${a(4, `Auf jedes Wasser kamen <b>${num(K.booze / K.water, 1)}</b> alkoholische Getränke. Die Regel „ein Wasser pro Drink“: zu <b>${num(K.water / K.booze * 100)}&nbsp;%</b> erfüllt.`, "s", "p")}` },
+    { theme: "pink", html: `
+      ${a(0, "Dein Party-Typ", "l", "p")}
+      ${a(1, "Koffein &amp; Konfetti", "word")}
+      <ul class="traits">
+        ${a(2, "🥂 Startet mit Blubber", "", "li")}
+        ${a(3, "🍺 Bleibt beim Zwickel", "", "li")}
+        ${a(4, "☕ Eskaliert mit Espresso", "", "li")}
+        ${a(5, "🌙 Endet mit einem kleinen Pils", "", "li")}
+      </ul>
+      ${a(6, "Abgeleitet aus der Reihenfolge auf dem Bon. Historiker:innen dürfen widersprechen.", "foot", "p")}` },
+    { theme: "orange", html: `
+      ${a(0, "In den Nebenrollen", "l", "p")}
+      <ul class="cast">
+        ${a(1, `<span class="e">🎳</span><div><b>The Dude</b><br>${K.whiteRussian} White Russians. Sehr große innere Ruhe.</div>`, "", "li")}
+        ${a(2, `<span class="e">🌊</span><div><b>Die Deich-Patrioten</b><br>${K.deichbruch}× Deichbruch. Zum Glück nur flüssig.</div>`, "", "li")}
+        ${a(3, `<span class="e">🚗</span><div><b>Team Vernunft</b><br>${K.nabeer} alkoholfreie Biere. Danke fürs Heimbringen.</div>`, "", "li")}
+        ${a(4, `<span class="e">🌙</span><div><b>Der letzte Mensch am Tresen</b><br>Ein kleines Pils. Letzte Zeile auf dem Bon.</div>`, "", "li")}
+      </ul>` },
+    { theme: "summary", final: true, html: `
+      <div class="sum">
+        ${a(0, `<span>Jule 4.0</span><span>28.11.2026</span>`, "sum-head")}
+        <div class="sum-grid">
+          ${a(1, `<small>Drink des Abends</small><b>Espresso Martini</b>`)}
+          ${a(2, `<small>Top-Genre</small><b>${CATS[topCat.key].label}</b>`)}
+          ${a(3, `<small>Getränke</small><b>${K.drinks}</b>`)}
+          ${a(4, `<small>Sorten</small><b>${K.sorts}</b>`)}
+          ${a(5, `<small>Liter Bier</small><b>${num(K.beerL, 1)}</b>`)}
+          ${a(6, `<small>Espresso-Shots</small><b>${K.shots}</b>`)}
+        </div>
+        ${a(7, `<small>Party-Typ</small><b>Koffein &amp; Konfetti</b>`, "sum-type")}
+      </div>
+      ${a(8, "📸 Screenshot machen und in die Gruppe schicken", "hint", "p")}
+      <div class="card-actions">
+        ${a(9, `<button class="btn" type="button" data-act="fotos">Zu den Fotos</button><button class="btn ghost" type="button" data-act="replay">↺ Nochmal</button>`, "row")}
+      </div>`, burst: true }
+  ];
+
+  // ---------- Story-Player ----------
+  const DUR = 7000;
+  const story = $("#story"), cardsBox = $("#cards"), barsBox = $("#bars"), pauseBtn = $("#story-pause");
+  CARDS.forEach((c, i) => {
+    const card = el("section", "card", c.html);
+    card.dataset.theme = c.theme;
+    card.setAttribute("aria-hidden", "true");
+    cardsBox.appendChild(card);
+    const bar = el("span", "bar", "<i></i>");
+    if (!c.final) bar.querySelector("i").addEventListener("animationend", () => { if (i === idx) next(); });
+    barsBox.appendChild(bar);
+  });
+  const cardEls = [...cardsBox.children], barEls = [...barsBox.children];
+  let idx = 0, paused = false, lastFocus = null;
+
+  function show(i) {
+    idx = Math.max(0, Math.min(CARDS.length - 1, i));
+    cardEls.forEach((c, j) => { c.classList.toggle("on", j === idx); c.setAttribute("aria-hidden", j !== idx); });
+    barEls.forEach((b, j) => {
+      b.classList.toggle("done", j < idx);
+      b.classList.remove("on");
+      if (j === idx) { void b.offsetWidth; b.classList.add("on"); }
+    });
+    const card = cardEls[idx];
+    card.querySelectorAll("[data-count]").forEach(countUp);
+    if (CARDS[idx].burst) setTimeout(() => burst(0.5, 0.35, 90), 500);
+    setPaused(false);
+  }
+  function next() { if (idx < CARDS.length - 1) show(idx + 1); }
+  function prev() { show(idx - 1); }
+  function setPaused(p) {
+    paused = p;
+    story.classList.toggle("paused", p);
+    pauseBtn.textContent = p ? "▶" : "❚❚";
+    pauseBtn.setAttribute("aria-label", p ? "Weiter abspielen" : "Pause");
+  }
+  function openStory(at = 0) {
+    lastFocus = document.activeElement;
+    story.hidden = false;
+    document.body.style.overflow = "hidden";
+    story.style.setProperty("--dur", (reduceMotion ? DUR * 1.5 : DUR) + "ms");
+    show(at);
+    $("#story-close").focus();
+  }
+  function closeStory() {
+    story.hidden = true;
+    document.body.style.overflow = "";
+    barEls.forEach(b => b.classList.remove("on"));
+    if (lastFocus) lastFocus.focus();
+  }
+
+  // Tippen links/rechts, gedrückt halten = Pause
+  let holdT = null, held = false;
+  for (const [sel, fn] of [[".tap-prev", prev], [".tap-next", next]]) {
+    const t = story.querySelector(sel);
+    t.addEventListener("pointerdown", () => { held = false; holdT = setTimeout(() => { held = true; setPaused(true); }, 250); });
+    t.addEventListener("pointerup", () => { clearTimeout(holdT); if (held) setPaused(false); });
+    t.addEventListener("pointerleave", () => { clearTimeout(holdT); if (held) { held = false; setPaused(false); } });
+    t.addEventListener("click", () => { if (held) { held = false; return; } fn(); });
+  }
+  let sx = null, sy = null;
+  story.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  story.addEventListener("touchend", e => {
+    if (sx == null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = sy = null;
+    if (dy > 90 && Math.abs(dy) > Math.abs(dx)) closeStory();
+  });
+  pauseBtn.addEventListener("click", () => setPaused(!paused));
+  $("#story-close").addEventListener("click", closeStory);
+  cardsBox.addEventListener("click", e => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "replay") show(0);
+    if (act === "fotos") { closeStory(); $("#fotos").scrollIntoView({ behavior: "smooth" }); }
+  });
+  addEventListener("keydown", e => {
+    if (story.hidden || !$("#lightbox").hidden) return;
+    if (e.key === "Escape") closeStory();
+    else if (e.key === "ArrowRight") next();
+    else if (e.key === "ArrowLeft") prev();
+    else if (e.key === " ") { e.preventDefault(); setPaused(!paused); }
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !story.hidden) setPaused(true); });
+  $("#start").addEventListener("click", () => openStory(0));
+  $("#restart").addEventListener("click", () => openStory(0));
 
   function countUp(e) {
-    const target = parseFloat(e.dataset.count);
-    const fmt = e.dataset.fmt || (e.dataset.suffix ? "eur" : "int");
-    const show = v => e.textContent = fmt === "eur" ? eur(v) : fmt === "dec1" ? num(v, 1) : num(Math.round(v));
+    const target = parseFloat(e.dataset.count), d = +e.dataset.dec || 0, suf = e.dataset.suffix || "";
+    const show = v => e.textContent = num(v, d) + suf;
     if (reduceMotion) return show(target);
-    const t0 = performance.now(), dur = 1400;
+    const t0 = performance.now(), dur = 1300;
     const step = t => {
       const k = Math.min(1, (t - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
-      show(target * ease);
+      show(d ? target * ease : Math.round(target * ease));
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
-
-  // ---------- Donut ----------
-  const svg = $("#donut"), legend = $("#legend");
-  const NS = "http://www.w3.org/2000/svg";
-  let a0 = -Math.PI / 2;
-  const arc = (r1, r2, s, e) => {
-    const p = (r, a) => [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
-    const large = e - s > Math.PI ? 1 : 0;
-    const [x1, y1] = p(r2, s), [x2, y2] = p(r2, e), [x3, y3] = p(r1, e), [x4, y4] = p(r1, s);
-    return `M${x1} ${y1}A${r2} ${r2} 0 ${large} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${large} 0 ${x4} ${y4}Z`;
-  };
-  const setFocus = key => {
-    svg.classList.toggle("focus", !!key);
-    svg.querySelectorAll("path").forEach(p => p.classList.toggle("hot", p.dataset.k === key));
-    legend.querySelectorAll("li").forEach(li => li.classList.toggle("hot", li.dataset.k === key));
-    const c = byCat[key];
-    $("#donut-val").textContent = c ? num(c.q) : num(drinkCount);
-    $("#donut-lbl").textContent = c ? `${CATS[key].emoji} ${CATS[key].label} · ${num(c.q / drinkCount * 100, 0)} %` : "Getränke";
-  };
-  for (const c of drinkCats) {
-    const share = c.q / drinkCount, a1 = a0 + share * Math.PI * 2;
-    const path = document.createElementNS(NS, "path");
-    path.setAttribute("d", arc(58, 96, a0 + 0.008, a1 - 0.008));
-    path.setAttribute("fill", CATS[c.key].color);
-    path.dataset.k = c.key;
-    const t = document.createElementNS(NS, "title");
-    t.textContent = `${CATS[c.key].label}: ${c.q}×`;
-    path.appendChild(t);
-    svg.appendChild(path);
-    a0 = a1;
-
-    const li = el("li", null, `<span class="sw" style="background:${CATS[c.key].color}"></span><span>${CATS[c.key].emoji} ${CATS[c.key].label}</span><span class="val">${c.q}×</span>`);
-    li.dataset.k = c.key;
-    legend.appendChild(li);
-  }
-  [svg, legend].forEach(root => {
-    root.addEventListener("mouseover", e => { const k = e.target.closest("[data-k]")?.dataset.k; if (k) setFocus(k); });
-    root.addEventListener("click", e => { const k = e.target.closest("[data-k]")?.dataset.k; if (k) setFocus(k); });
-    root.addEventListener("mouseleave", () => setFocus(null));
-  });
-
-  // ---------- Top 10 ----------
-  const merged = {};
-  for (const it of drinks) {
-    const n = it.name.replace(/ \(.*\)$/, "");
-    (merged[n] ||= { name: n, q: 0, cat: it.cat }).q += it.q;
-  }
-  const top = Object.values(merged).sort((a, b) => b.q - a.q).slice(0, 10);
-  const maxQ = top[0].q;
-  const bars = $("#topbars");
-  for (const t of top) {
-    const li = el("li", null, `<span class="name">${CATS[t.cat].emoji} ${t.name}</span><span class="track"><span class="fill" style="background:${CATS[t.cat].color}" data-w="${t.q / maxQ * 100}">${t.q}×</span></span>`);
-    bars.appendChild(li);
-  }
-
-  // ---------- MVP / Koffein ----------
-  const espressoShots = items.filter(it => it.cat === "coffee" || it.name === "Espresso Martini")
-    .reduce((s, it) => s + it.q * (it.name === "Espresso doppelt" ? 2 : 1), 0);
-  $("#caf-shots").textContent = espressoShots;
-
-  // ---------- Liter ----------
-  const L = k => byCat[k]?.liters || 0;
-  const literCards = [
-    { k: "beer", label: "Bier", sub: "Fast ein ganzes 50-Liter-Fass – nur eben verteilt auf 105 Gläser.", color: "var(--c-beer)" },
-    { k: "bubbles", label: "Blubber", sub: "Genug, um viereinhalb Wasserkocher mit Crémant zu füllen. Bitte nicht nachmachen.", color: "var(--c-bubbles)" },
-    { k: "soft", label: "Wasser & Softdrinks", sub: "Klingt nach viel. Wartet auf Kapitel 7.", color: "var(--c-soft)" },
-    { k: "wine", label: "Wein & Schorle", sub: "Die Weißwein-Fraktion: klein, aber sehr konsequent.", color: "var(--c-wine)" }
-  ];
-  const maxL = Math.max(...literCards.map(c => L(c.k)));
-  const litersBox = $("#liters");
-  for (const c of literCards) {
-    const card = el("div", "glass", `<div class="vessel"><div class="liquid" style="background:${c.color}" data-h="${L(c.k) / maxL * 100}"></div></div><div><div class="big">${num(L(c.k), 1)}<small> l</small></div><div>${c.label}</div><div class="sub">${c.sub}</div></div>`);
-    litersBox.appendChild(card);
-  }
-
-  // ---------- Hydration ----------
-  const water = items.filter(it => /^Wasser/.test(it.name)).reduce((s, it) => s + it.q, 0);
-  const booze = items.filter(it => ["beer", "bubbles", "wine", "cocktail", "shot"].includes(it.cat)).reduce((s, it) => s + it.q, 0);
-  $("#vs-water").dataset.count = water;
-  $("#vs-booze").dataset.count = booze;
-  $("#ratio-water").dataset.w = water / (water + booze) * 100;
-  $("#hydro-text").innerHTML = `Auf jedes Wasser kamen <b>${num(booze / water, 1)}</b> alkoholische Getränke. Die alte Regel „ein Glas Wasser pro Drink“ wurde damit zu <b>${num(water / booze * 100)} %</b> erfüllt. Das reicht nicht ganz für die Versetzung, aber für eine gute Geschichte.`;
-  $("#tug-caf").dataset.w = espressoShots / booze * 100;
-  $("#tug-zzz").dataset.w = 100;
-  $("#tug-caf-n").textContent = espressoShots + "×";
-  $("#tug-zzz-n").textContent = booze + "×";
-
-  // ---------- Awards ----------
-  const shots = items.filter(it => it.cat === "shot");
-  const awards = [
-    { em: "🥂", h: "Die Anstoß-Brigade", p: `66 Gläser Crémant – <b>${num(66 / 40, 2)}</b> pro Lebensjahr. Angestoßen wurde gründlich, und zwar auf jedes einzelne.` },
-    { em: "🍺", h: "Die Zwickel-Lobby", p: `${byName("Zwickel")} Zwickel gegen ${byName("Pils")} Pils. Naturtrüb hat gewonnen, und niemand hat Nachzählung beantragt.` },
-    { em: "🎳", h: "The Dude", p: "Drei White Russians. Irgendwer hier hat den Abend mit großer innerer Ruhe verbracht." },
-    { em: "🌊", h: "Die Deich-Patrioten", p: "5× Deichbruch. In Wilhelmsburg nimmt man das wörtlich – zum Glück nur flüssig." },
-    { em: "🧉", h: "Die Nachtschicht", p: "3× Club-Mate. Wer auf einer Party Mate bestellt, hat noch etwas vor. Oder muss morgen früh raus." },
-    { em: "🦄", h: "Die Solisten", p: "Je <b>ein</b> Moscow Mule, Mojito, Obstler und Limoncello. Und eine Himbeerlimonade. Menschen mit einem sehr eigenen Plan." },
-    { em: "🚗", h: "Team Vernunft", p: `${items.filter(it => it.cat === "nabeer").reduce((s, it) => s + it.q, 0)} alkoholfreie Biere. Irgendwer musste ja alle heil nach Hause bringen. Danke.` },
-    { em: "☕", h: "Die Kaffee-Puristen", p: "Fünfmal wurde Kaffee bestellt – ganz ohne Wodka drin. Die Mutigsten des Abends." },
-    { em: "🕵️", h: "Der große Unbekannte", p: "Ein Kurzer ist auf dem Bon unlesbar verwischt. Der Fall bleibt offen. Der Täter auch." },
-    { em: "🌙", h: "Der letzte Mensch am Tresen", p: "Ein kleines Pils, letzte Zeile auf dem Bon. Wer es war? Fragt das Geburtstagskind." }
-  ];
-  function byName(prefix) { return items.filter(it => it.name.startsWith(prefix)).reduce((s, it) => s + it.q, 0); }
-  const aw = $("#awards");
-  for (const a of awards) aw.appendChild(el("div", "award", `<div class="em">${a.em}</div><h3>${a.h}</h3><p>${a.p}</p>`));
 
   // ---------- Kassenbon ----------
   const lines = $("#lines"), chips = $("#chips");
@@ -167,8 +263,7 @@
     lines.appendChild(li);
   }
   $("#paper-total").textContent = num(drinkCount);
-  const chipKeys = ["all", ...catList.map(c => c.key)];
-  for (const k of chipKeys) {
+  for (const k of ["all", ...catList.map(c => c.key)]) {
     const b = el("button", "chip", k === "all" ? "Alles" : `${CATS[k].emoji} ${CATS[k].label}`);
     b.type = "button"; b.dataset.k = k; b.setAttribute("aria-pressed", k === "all");
     chips.appendChild(b);
@@ -181,40 +276,10 @@
     $("#paper-total").textContent = num(k === "all" ? drinkCount : byCat[k].q);
   });
 
-  // ---------- Slide-Reveal + Dots ----------
-  const slides = [...document.querySelectorAll(".slide")];
-  const dots = $(".dots");
-  slides.forEach((s, i) => {
-    if (!s.id) s.id = "s" + (i + 1);
-    const a = el("a", null, `<span>${s.dataset.title}</span>`);
-    a.href = "#" + s.id; a.setAttribute("aria-label", s.dataset.title);
-    dots.appendChild(a);
-  });
-  const fired = new WeakSet();
-  const onEnter = s => {
-    s.classList.add("in");
-    if (fired.has(s)) return;
-    fired.add(s);
-    s.querySelectorAll("[data-count]").forEach(countUp);
-    s.querySelectorAll(".fill[data-w], .ratio span[data-w], .tug-bar span[data-w]").forEach(f => f.style.width = f.dataset.w + "%");
-    s.querySelectorAll(".liquid[data-h]").forEach(f => f.style.height = Math.max(6, f.dataset.h * 0.92) + "%");
-    if (s.classList.contains("mvp")) burst(0.5, 0.4, 60);
-  };
-  const io = new IntersectionObserver(entries => {
-    for (const en of entries) {
-      if (en.isIntersecting) {
-        onEnter(en.target);
-        const i = slides.indexOf(en.target);
-        dots.querySelectorAll("a").forEach((d, j) => d.classList.toggle("on", i === j));
-      }
-    }
-  }, { threshold: 0, rootMargin: "-30% 0px -30% 0px" });
-  slides.forEach(s => io.observe(s));
-
   // ---------- Konfetti ----------
   const cv = $("#confetti"), ctx = cv.getContext("2d");
   let parts = [], running = false;
-  const colors = ["#f2c65c", "#ff7a6b", "#a77bf0", "#5cc6d6", "#f7e3a3", "#d65d7a"];
+  const colors = ["#c6f432", "#ff4fa3", "#ff6b2c", "#2d46b9", "#f9e94e", "#9b5de5", "#3ee6d0"];
   const resize = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; };
   addEventListener("resize", resize); resize();
   function burst(x = 0.5, y = 0.3, n = 140) {
@@ -239,8 +304,7 @@
     }
     if (parts.length) requestAnimationFrame(tick); else { running = false; ctx.clearRect(0, 0, cv.width, cv.height); }
   }
-  setTimeout(() => { burst(0.25, 0.35); burst(0.75, 0.35); }, 400);
-  $(".confetti-btn").addEventListener("click", e => burst(e.clientX / innerWidth, e.clientY / innerHeight, 120));
+  setTimeout(() => { burst(0.25, 0.3); burst(0.75, 0.3); }, 400);
   $("#again").addEventListener("click", () => { burst(0.2, 0.5); burst(0.5, 0.3); burst(0.8, 0.5); });
 
   // ---------- Lightbox ----------
