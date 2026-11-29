@@ -29,20 +29,22 @@
     const c = byCat[it.cat] ||= { key: it.cat, sum: 0, q: 0, liters: 0 };
     c.sum += it.sum; c.q += it.q; c.liters += (it.l || 0) * it.q;
   }
-  const catList = Object.values(byCat).sort((a, b) => b.sum - a.sum);
+  const catList = Object.values(byCat).sort((a, b) => b.q - a.q);
+  const drinkCats = catList.filter(c => c.key !== "food");
   const drinkCount = drinks.reduce((s, it) => s + it.q, 0);
   const sortNames = new Set(drinks.map(it => it.name.replace(/ \(.*\)$/, ""))).size;
 
   // ---------- KPIs ----------
   const kpiSet = (id, val, fmt) => { const e = document.getElementById(id); e.dataset.count = val; e.dataset.fmt = fmt; };
   kpiSet("kpi-drinks", drinkCount, "int");
-  kpiSet("kpi-year", R.total / 40, "eur");
+  kpiSet("kpi-year", drinkCount / 40, "dec1");
   kpiSet("kpi-sorts", sortNames, "int");
+  kpiSet("kpi-beer", byCat.beer.liters, "dec1");
 
   function countUp(e) {
     const target = parseFloat(e.dataset.count);
     const fmt = e.dataset.fmt || (e.dataset.suffix ? "eur" : "int");
-    const show = v => e.textContent = fmt === "eur" ? eur(v) : num(Math.round(v));
+    const show = v => e.textContent = fmt === "eur" ? eur(v) : fmt === "dec1" ? num(v, 1) : num(Math.round(v));
     if (reduceMotion) return show(target);
     const t0 = performance.now(), dur = 1400;
     const step = t => {
@@ -68,22 +70,22 @@
     svg.querySelectorAll("path").forEach(p => p.classList.toggle("hot", p.dataset.k === key));
     legend.querySelectorAll("li").forEach(li => li.classList.toggle("hot", li.dataset.k === key));
     const c = byCat[key];
-    $("#donut-val").textContent = c ? eur(c.sum) : eur(R.total);
-    $("#donut-lbl").textContent = c ? `${CATS[key].emoji} ${CATS[key].label} · ${num(c.sum / R.total * 100, 1)} %` : "Umsatz gesamt";
+    $("#donut-val").textContent = c ? num(c.q) : num(drinkCount);
+    $("#donut-lbl").textContent = c ? `${CATS[key].emoji} ${CATS[key].label} · ${num(c.q / drinkCount * 100, 0)} %` : "Getränke";
   };
-  for (const c of catList) {
-    const share = c.sum / R.total, a1 = a0 + share * Math.PI * 2;
+  for (const c of drinkCats) {
+    const share = c.q / drinkCount, a1 = a0 + share * Math.PI * 2;
     const path = document.createElementNS(NS, "path");
     path.setAttribute("d", arc(58, 96, a0 + 0.008, a1 - 0.008));
     path.setAttribute("fill", CATS[c.key].color);
     path.dataset.k = c.key;
     const t = document.createElementNS(NS, "title");
-    t.textContent = `${CATS[c.key].label}: ${eur(c.sum)}`;
+    t.textContent = `${CATS[c.key].label}: ${c.q}×`;
     path.appendChild(t);
     svg.appendChild(path);
     a0 = a1;
 
-    const li = el("li", null, `<span class="sw" style="background:${CATS[c.key].color}"></span><span>${CATS[c.key].emoji} ${CATS[c.key].label}</span><span class="val">${eur(c.sum, 0)}</span>`);
+    const li = el("li", null, `<span class="sw" style="background:${CATS[c.key].color}"></span><span>${CATS[c.key].emoji} ${CATS[c.key].label}</span><span class="val">${c.q}×</span>`);
     li.dataset.k = c.key;
     legend.appendChild(li);
   }
@@ -139,16 +141,15 @@
 
   // ---------- Awards ----------
   const shots = items.filter(it => it.cat === "shot");
-  const priciest = [...drinks].sort((a, b) => b.p - a.p)[0];
   const awards = [
     { em: "🥂", h: "Crémant-Lawine", p: `66 Gläser Crémant – das sind <b>${num(66 / 40, 2)}</b> pro Lebensjahr. Geht doch.` },
     { em: "🍺", h: "Zwickel schlägt Pils", p: `${byName("Zwickel")} Zwickel vs. ${byName("Pils")} Pils. Hamburg hat entschieden.` },
     { em: "🦄", h: "Einhorn des Abends", p: "Genau <b>ein</b> Moscow Mule, <b>ein</b> Mojito und <b>eine</b> Himbeerlimonade. Ihr wisst, wer ihr seid." },
     { em: "🥃", h: "Kurz & schmerzlos", p: `${shots.reduce((s, it) => s + it.q, 0)} Kurze, davon 5 Deichbruch – der Lokalpatriotismus lebt.` },
-    { em: "💸", h: "Teuerste Zeile", p: `${priciest.name}: ${priciest.q} × ${eur(priciest.p)}. ${priciest.note ? "(Vermutlich Flaschen.)" : ""}` },
-    { em: "🕵️", h: "Ungelöstes Rätsel", p: "Ein Kurzer für 2,60 € ist auf dem Bon unlesbar verwischt. Der Fall bleibt offen." },
+    { em: "🌙", h: "Der Absacker", p: "Letzte Zeile auf dem Bon: <b>ein</b> kleines Pils. Irgendwer wollte einfach nicht nach Hause." },
+    { em: "🕵️", h: "Ungelöstes Rätsel", p: "Ein Kurzer ist auf dem Bon unlesbar verwischt. Der Fall bleibt offen." },
     { em: "🧃", h: "Team Nüchtern", p: `${items.filter(it => it.cat === "nabeer").reduce((s, it) => s + it.q, 0)} alkoholfreie Biere und ${water} Wasser. Respekt an die Fahrer:innen.` },
-    { em: "🍽️", h: "Grundlage geschaffen", p: `50 × Catering à 20 € = ${eur(1000, 0)}. Ohne das wäre Kapitel 6 anders ausgegangen.` }
+    { em: "🍽️", h: "Grundlage geschaffen", p: "50 Portionen Catering. Ohne die wäre Kapitel 6 anders ausgegangen." }
   ];
   function byName(prefix) { return items.filter(it => it.name.startsWith(prefix)).reduce((s, it) => s + it.q, 0); }
   const aw = $("#awards");
@@ -157,11 +158,11 @@
   // ---------- Kassenbon ----------
   const lines = $("#lines"), chips = $("#chips");
   for (const it of items) {
-    const li = el("li", null, `<span class="dot" style="background:${CATS[it.cat].color}"></span><span><span class="q">${it.q} × ${num(it.p, 2)}</span> ${it.name}${it.note ? `<span class="note">↳ ${it.note}</span>` : ""}</span><span class="amt">${num(it.sum, 2)}</span>`);
+    const li = el("li", null, `<span class="dot" style="background:${CATS[it.cat].color}"></span><span>${it.name}${it.note ? `<span class="note">↳ ${it.note}</span>` : ""}</span><span class="amt">${it.q}×</span>`);
     li.dataset.k = it.cat;
     lines.appendChild(li);
   }
-  $("#paper-total").textContent = eur(computed);
+  $("#paper-total").textContent = num(drinkCount);
   const chipKeys = ["all", ...catList.map(c => c.key)];
   for (const k of chipKeys) {
     const b = el("button", "chip", k === "all" ? "Alles" : `${CATS[k].emoji} ${CATS[k].label}`);
@@ -173,8 +174,7 @@
     chips.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b));
     const k = b.dataset.k;
     lines.querySelectorAll("li").forEach(li => li.classList.toggle("dim", k !== "all" && li.dataset.k !== k));
-    const sum = k === "all" ? computed : byCat[k].sum;
-    $("#paper-total").textContent = eur(sum);
+    $("#paper-total").textContent = num(k === "all" ? drinkCount : byCat[k].q);
   });
 
   // ---------- Slide-Reveal + Dots ----------

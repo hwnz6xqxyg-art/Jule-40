@@ -41,7 +41,7 @@ window.RECEIPT = {
     { q: 9, p: 4.40, name: "Weißweinschorle 0,2 l", cat: "wine", l: 0.2 },
     { q: 4, p: 3.40, name: "Fritz-irgendwas 0,33 l", cat: "soft", l: 0.33, note: "Name auf dem Bon verwischt" },
     { q: 1, p: 3.60, name: "Limoncello 2 cl", cat: "shot" },
-    { q: 1, p: 2.60, name: "Mysteriöser Kurzer", cat: "shot", note: "Zeile auf dem Bon verwischt – Preis passt zu einem Kurzen" },
+    { q: 1, p: 2.60, name: "Mysteriöser Kurzer", cat: "shot", note: "Zeile auf dem Bon verwischt – vermutlich ein Kurzer" },
     { q: 5, p: 3.40, name: "Prosecco 0,1 l", cat: "bubbles", l: 0.1 },
     { q: 1, p: 4.60, name: "Saftschorle 0,5 l", cat: "soft", l: 0.5 },
     { q: 3, p: 6.60, name: "Prosecco auf Eis 0,2 l", cat: "bubbles", l: 0.2 },
@@ -50,7 +50,7 @@ window.RECEIPT = {
     { q: 1, p: 3.40, name: "Fritz-Mischmasch 0,33 l", cat: "soft", l: 0.33 },
     { q: 2, p: 3.00, name: "Frangelico 2 cl", cat: "shot" },
     { q: 5, p: 2.60, name: "Deichbruch 2 cl", cat: "shot" },
-    { q: 2, p: 28.00, name: "Prosecco à 28 €", cat: "bubbles", note: "steht als 0,1 l auf dem Bon – bei 28 € vermutlich eine Flasche" },
+    { q: 2, p: 28.00, name: "Prosecco (Flasche)", cat: "bubbles", note: "steht als 0,1 l auf dem Bon – vermutlich eine ganze Flasche" },
     { q: 1, p: 3.60, name: "Pils 0,3 l (der Absacker)", cat: "beer", l: 0.3 }
   ]
 };
