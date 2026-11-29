@@ -311,7 +311,7 @@
       status.textContent = "";
       gal.appendChild(el("div", "empty", uploadOn
         ? "Noch keine Fotos hier. 📷<br>Sei die erste Person und tippe auf <b>Fotos hinzufügen</b>."
-        : "Noch keine Fotos hier. 📷<br>Bilder einfach in den Ordner <code>photos/</code> des Repositories hochladen – sie erscheinen dann automatisch."));
+        : "Noch keine Fotos hier. 📷<br>Die Beweisfotos werden gerade entwickelt – schau bald wieder vorbei."));
       showBtn.disabled = true;
       return;
     }
