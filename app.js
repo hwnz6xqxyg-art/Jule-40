@@ -328,7 +328,6 @@
     }
     if (parts.length) requestAnimationFrame(tick); else { running = false; ctx.clearRect(0, 0, cv.width, cv.height); }
   }
-  setTimeout(() => { burst(0.25, 0.3); burst(0.75, 0.3); }, 400);
   $("#again").addEventListener("click", () => { burst(0.2, 0.5); burst(0.5, 0.3); burst(0.8, 0.5); });
 
   // ---------- Lightbox ----------
@@ -423,7 +422,7 @@
     render();
   });
 
-  (async () => {
+  async function loadGallery() {
     const entries = await loadPhotos();
     if (entries === null) {
       status.textContent = "";
@@ -437,26 +436,21 @@
     renderGallery();
     if (location.hash === "#fotos") requestAnimationFrame(() => $("#fotos").scrollIntoView({ behavior: "instant" }));
     if (heic) console.warn(`${heic} HEIC-Datei(en) in photos/ werden übersprungen – Browser außer Safari zeigen HEIC nicht an. Bitte als JPG exportieren.`);
-  })();
+  }
 
   // ---------- Upload ----------
   const MAX_EDGE = 2000;
-  const dlg = $("#up-dlg"), pwIn = $("#up-pw"), fileIn = $("#up-files"), list = $("#up-list"), pwMsg = $("#up-pw-msg");
+  const dlg = $("#up-dlg"), fileIn = $("#up-files"), list = $("#up-list"), pwMsg = $("#up-pw-msg");
   const PW_KEY = "jule40-pw";
   let token = null, busy = false;
 
   if (uploadOn) upBtn.hidden = false;
-  try { pwIn.value = localStorage.getItem(PW_KEY) || ""; } catch { /* Speicher nicht verfügbar – dann eben neu eintippen */ }
   upBtn.addEventListener("click", () => dlg.showModal());
   $("#up-close").addEventListener("click", () => { if (!busy) dlg.close(); });
 
-  async function unlock() {
-    if (token) return token;
-    const pw = pwIn.value.trim();
-    if (!pw) throw new Error("Bitte zuerst das Party-Passwort eingeben.");
-    try { token = await decryptToken(window.UPLOAD_CONFIG, pw); }
-    catch { throw new Error("Passwort stimmt nicht – frag beim Geburtstagskind nach."); }
-    try { localStorage.setItem(PW_KEY, pw); } catch { /* egal */ }
+  // Der Token kommt aus dem Login (siehe unten) – kein zweites Passwort nötig.
+  function unlock() {
+    if (!token) throw new Error("Zugang fehlt – bitte Seite neu laden und neu anmelden.");
     return token;
   }
 
@@ -483,7 +477,7 @@
     fileIn.value = "";
     if (!files.length || busy) return;
     pwMsg.textContent = "";
-    try { await unlock(); } catch (e) { pwMsg.textContent = e.message; pwIn.focus(); return; }
+    try { unlock(); } catch (e) { pwMsg.textContent = e.message; return; }
     busy = true;
     let ok = 0;
     for (const f of files) {
@@ -502,10 +496,43 @@
       } catch (e) {
         console.error("Upload fehlgeschlagen:", f.name, e);
         state.textContent = "✕ " + e.message; li.classList.add("err");
-        if (/Token/.test(e.message)) { token = null; break; }
+        if (/Token/.test(e.message)) { pwMsg.textContent = "Der Upload-Zugang ist abgelaufen – bitte beim Geburtstagskind melden."; break; }
       }
     }
     busy = false;
     if (ok) { renderGallery(); burst(0.5, 0.3, 80); }
   });
+
+  // ---------- Login ----------
+  // Sichtschutz, keine echte Zugriffskontrolle: Das Repo ist öffentlich.
+  // Das Passwort entschlüsselt den Upload-Token; damit ist man gleichzeitig angemeldet und upload-berechtigt.
+  const gate = $("#gate"), gateForm = $("#gate-form"), gatePw = $("#gate-pw"), gateMsg = $("#gate-msg"), gateBtn = $("#gate-btn");
+  function enter() {
+    document.body.classList.remove("locked");
+    gate.hidden = true;
+    loadGallery();
+    setTimeout(() => { burst(0.25, 0.3); burst(0.75, 0.3); }, 300);
+  }
+  async function login(pw, silent) {
+    gateBtn.disabled = true; gateMsg.textContent = silent ? "Einen Moment …" : "";
+    try { token = await decryptToken(window.UPLOAD_CONFIG, pw); }
+    catch {
+      gateBtn.disabled = false;
+      gateMsg.textContent = silent ? "" : "Passwort stimmt nicht – frag beim Geburtstagskind nach.";
+      if (!silent) gatePw.select();
+      return false;
+    }
+    try { localStorage.setItem(PW_KEY, pw); } catch { /* ohne Speicher: beim nächsten Besuch neu eintippen */ }
+    enter();
+    return true;
+  }
+  gateForm.addEventListener("submit", e => { e.preventDefault(); const pw = gatePw.value.trim(); if (pw) login(pw, false); });
+  if (!uploadOn) {
+    console.warn("upload-config.js ist leer – ohne Passwort-Konfiguration gibt es keinen Login, die Seite ist offen.");
+    enter();
+  } else {
+    let saved = "";
+    try { saved = localStorage.getItem(PW_KEY) || ""; } catch { /* kein Speicher */ }
+    if (saved) login(saved, true); else gatePw.focus();
+  }
 })();

@@ -8,14 +8,30 @@
   <meta property="og:title" content="Jule 4.0 – Der Rückblick">
   <meta property="og:description" content="347 Getränke, 27 Espresso Martinis, eine Nacht. Plus alle Fotos.">
   <meta name="theme-color" content="#12101c">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥂</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261129-2">
+  <link rel="stylesheet" href="style.css?v=20261130-1">
 </head>
-<body>
+<body class="locked">
   <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- Login -->
+  <div class="gate" id="gate">
+    <div class="blob b1" aria-hidden="true"></div>
+    <div class="blob b2" aria-hidden="true"></div>
+    <form class="gate-box" id="gate-form" autocomplete="on">
+      <p class="kicker">Nur für Gäste</p>
+      <h1>Jule <span class="v">4.0</span></h1>
+      <label class="up-field">Party-Passwort
+        <input type="password" id="gate-pw" name="password" autocomplete="current-password" placeholder="Steht im Gäste-Chat" required>
+      </label>
+      <p class="up-msg" id="gate-msg" role="alert"></p>
+      <button class="btn big" type="submit" id="gate-btn">Rein da 🥂</button>
+    </form>
+  </div>
 
   <!-- Startseite -->
   <header class="landing">
@@ -106,9 +122,6 @@
 
   <dialog class="up-dlg" id="up-dlg" aria-labelledby="up-title">
     <h3 id="up-title">Fotos hinzufügen 📸</h3>
-    <label class="up-field">Party-Passwort
-      <input type="password" id="up-pw" autocomplete="current-password" placeholder="Steht in der Einladung / im Chat">
-    </label>
     <p class="up-msg" id="up-pw-msg" role="alert"></p>
     <label class="btn up-pick">Fotos auswählen
       <input type="file" id="up-files" accept="image/*" multiple>
@@ -118,9 +131,9 @@
     <button class="btn ghost" type="button" id="up-close">Fertig</button>
   </dialog>
 
-  <script src="shared.js?v=20261129-2"></script>
+  <script src="shared.js?v=20261130-1"></script>
   <script src="upload-config.js"></script>
-  <script src="data/receipt.js?v=20261129-2"></script>
-  <script src="app.js?v=20261129-2"></script>
+  <script src="data/receipt.js?v=20261130-1"></script>
+  <script src="app.js?v=20261130-1"></script>
 </body>
 </html>

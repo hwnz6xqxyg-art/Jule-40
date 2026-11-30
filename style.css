@@ -266,3 +266,13 @@ h2 { font-size: clamp(36px, 7vw, 72px); }
 .story-music iframe { display: block; border: 0; }
 .story.no-music .tap { bottom: 0; }
 .story.no-music .card { padding-bottom: 40px; }
+
+/* ---------- Login ---------- */
+body.locked .landing, body.locked main { display: none; }
+body.locked { overflow: hidden; }
+.gate { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px 16px; background: #1a0f2e; overflow: hidden; isolation: isolate; }
+.gate-box { width: min(420px, 100%); background: rgba(18,16,28,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 28px; padding: 28px 24px; display: grid; gap: 10px; text-align: center; }
+.gate-box h1 { font-size: clamp(56px, 16vw, 88px); margin: 0 0 12px; }
+.gate-box h1 .v { color: var(--lime); }
+.gate-box .up-field { text-align: left; }
+.gate-box .btn { margin-top: 4px; }
