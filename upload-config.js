@@ -1,2 +1,2 @@
 // Erzeugt von setup.html (verschluesselter GitHub-Token). null = Upload aus.
-window.UPLOAD_CONFIG = {"v":1,"iter":600000,"salt":"j/7jMOZ+QapoMQZkDhIBng==","iv":"mI3fFB3QYelSIDgX","ct":"YF9z70QIz+eZg7GkD75nc0Z7vtzmLbeX/3bO49Ghf6AnnMbHb1JEsTE4XTDAk7Sm+MnOWdwWC9lAL4xAd3nnKi95OpjAzpK/eesePSCqXLYPx8LZmIb1PN9nNUTGuAM0VuCJ6osoFuWKeHmNCQ=="};
+window.UPLOAD_CONFIG = {"v":1,"iter":600000,"salt":"lcfYXy8z3GA4+bfomaoPVw==","iv":"6/I5gzTI6pxXph3R","ct":"TEa6NyqtEp35KQDyl3C7NUkR4j5sjXXlavF/o5z2Bj2MjIIYJkMkEpxmgcMW/rTuVUyP4hnckB7AwFyUbRJoj4puGequQy2mqt1sHXQwT5fsyac+zK5gkYcUZSE3upd+BxMK9BHkFBGkmgOQww=="};
