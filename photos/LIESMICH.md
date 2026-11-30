@@ -1,9 +1,7 @@
 # Fotos
 
-Bilder hier hochladen (GitHub → Ordner `photos` → **Add file → Upload files**).
-Sie erscheinen automatisch in der Galerie, sortiert nach Dateiname.
+Fotos bitte über die Website hochladen („Fotos hinzufügen“). Sie werden dabei verkleinert,
+Standortdaten entfernt und mit dem Party-Passwort verschlüsselt (`*.jpg.enc`).
 
-- Formate: JPG, PNG, WEBP, GIF, AVIF. **HEIC (iPhone-Standard) wird nicht angezeigt** – vorher als JPG exportieren
-  (iPhone: Einstellungen → Kamera → Formate → „Maximale Kompatibilität“, oder beim Teilen „Automatisch“).
-- Am besten verkleinert (ca. 2000 px lange Kante), sonst lädt die Seite am Handy langsam.
-- Fotos enthalten oft GPS-Daten (EXIF). Das Repo ist öffentlich – im Zweifel vorher entfernen.
+Direkt hier auf GitHub hochgeladene Bilder sind **nicht** verschlüsselt. Sie lassen sich nachträglich
+auf `setup.html` mit „Vorhandene Fotos verschlüsseln“ umwandeln.

@@ -276,3 +276,10 @@ body.locked { overflow: hidden; }
 .gate-box h1 .v { color: var(--lime); }
 .gate-box .up-field { text-align: left; }
 .gate-box .btn { margin-top: 4px; }
+
+/* ---------- Verschlüsselte Fotos ---------- */
+.gallery button.pending { min-height: 200px; background: linear-gradient(100deg, var(--card) 30%, #2e2848 50%, var(--card) 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+.gallery button.pending img { opacity: 0; }
+.gallery button.broken { min-height: 120px; }
+.gallery button.broken::after { content: "Foto nicht lesbar"; display: block; padding: 40px 12px; color: var(--muted); font-size: 14px; }
+@keyframes shimmer { to { background-position: -300% 0; } }

@@ -7,7 +7,7 @@
   <title>Upload einrichten</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261130-1">
+  <link rel="stylesheet" href="style.css?v=20261130-2">
   <style>
     body { padding: 32px 16px 64px; }
     .wrap { max-width: 640px; margin: 0 auto; }
@@ -47,17 +47,40 @@
         <button class="btn" type="submit">🔐 Verschlüsseln &amp; speichern</button>
         <button class="btn ghost" type="button" id="off">Upload ausschalten</button>
       </div>
+      <div class="row">
+        <button class="btn ghost" type="button" id="migrate">🔒 Vorhandene Fotos verschlüsseln</button>
+      </div>
     </form>
     <div id="out" role="status"></div>
 
     <p class="fine">Was passiert: Der Token wird hier im Browser mit dem Passwort verschlüsselt (AES-GCM, PBKDF2 mit 600.000 Runden) und als <code>upload-config.js</code> ins Repo geschrieben. Der Token geht nur an GitHub, nirgendwo sonst hin. Wer das Passwort kennt, kann den Token entschlüsseln – teil es also nur mit Gästen. Zum Abschalten: hier „Upload ausschalten“ oder den Token auf GitHub löschen.</p>
+    <p class="fine"><b>Fotos:</b> Neue Fotos werden beim Hochladen mit dem Party-Passwort verschlüsselt. „Vorhandene Fotos verschlüsseln“ wandelt alte, unverschlüsselte Fotos im Ordner <code>photos/</code> um (Token + aktuelles Passwort oben eintragen). <b>Das Passwort später nicht ändern</b> – sonst lassen sich die verschlüsselten Fotos nicht mehr anzeigen. Einen neuen Token mit demselben Passwort einrichten ist unproblematisch.</p>
     <p class="fine"><a href="./">← Zur Seite</a></p>
   </div>
 
-  <script src="shared.js?v=20261130-1"></script>
+  <script src="shared.js?v=20261130-2"></script>
   <script>
     (() => {
-      const { encryptToken, decryptToken, putFile, b64e, repoInfo } = window.JULE;
+      const { encryptToken, decryptToken, putFile, deleteFile, gh, b64e, repoInfo, photoKey, encryptBytes, bytesToB64, CONFIG } = window.JULE;
+      const IMG = /\.(jpe?g|png|webp|gif|avif)$/i;
+
+      // Aktuelle Konfiguration frisch über die API lesen (Pages-Cache umgehen)
+      async function currentConfig(token) {
+        const res = await gh(token, "/contents/upload-config.js", { headers: { Accept: "application/vnd.github.raw" } });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(`upload-config.js nicht lesbar (${res.status})`);
+        const m = (await res.text()).match(/UPLOAD_CONFIG\s*=\s*(\{.*\})\s*;/s);
+        return m ? JSON.parse(m[1]) : null;
+      }
+      async function pwMatches(cfg, pw) {
+        try { await decryptToken(cfg, pw); return true; } catch { return false; }
+      }
+      async function listPhotos(token) {
+        const res = await gh(token, `/contents/${CONFIG.photoDir}`);
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(`Fotoliste nicht lesbar (${res.status})`);
+        return (await res.json()).filter(f => f.type === "file");
+      }
       const out = document.getElementById("out");
       const say = (msg, cls = "") => { out.textContent = msg; out.className = cls; };
       const toB64 = text => b64e(new TextEncoder().encode(text));
@@ -75,6 +98,12 @@
         const pw = document.getElementById("pw").value.trim();
         if (pw.length < 10) return say("Passwort bitte mindestens 10 Zeichen.", "err");
         try {
+          say("Prüfe bestehende Einrichtung …");
+          const old = await currentConfig(token);
+          if (old && !(await pwMatches(old, pw))) {
+            const hasEnc = (await listPhotos(token)).some(f => /\.enc$/i.test(f.name));
+            if (hasEnc && !confirm("Achtung: Das ist ein ANDERES Passwort als bisher. Bereits verschlüsselte Fotos lassen sich damit nicht mehr anzeigen. Trotzdem fortfahren?")) return say("Abgebrochen. Bitte das bisherige Passwort verwenden.", "err");
+          }
           say("Verschlüssele …");
           const cfg = await encryptToken(token, pw);
           if (await decryptToken(cfg, pw) !== token) throw new Error("Selbsttest der Verschlüsselung fehlgeschlagen.");
@@ -85,6 +114,35 @@
         } catch (err) {
           console.error(err);
           say("✕ " + err.message + "\n\nPrüfe: Token für genau dieses Repo, Contents = Read and write, nicht abgelaufen.", "err");
+        }
+      });
+
+      document.getElementById("migrate").addEventListener("click", async () => {
+        const token = document.getElementById("token").value.trim();
+        const pw = document.getElementById("pw").value.trim();
+        if (!token || !pw) return say("Bitte Token und das aktuelle Party-Passwort eintragen.", "err");
+        try {
+          say("Prüfe Passwort …");
+          const cfg = await currentConfig(token);
+          if (!cfg) return say("Upload ist noch nicht eingerichtet – bitte zuerst „Verschlüsseln & speichern“.", "err");
+          if (!(await pwMatches(cfg, pw))) return say("Das Passwort passt nicht zur aktuellen Einrichtung. Bitte das Passwort verwenden, mit dem sich die Gäste anmelden.", "err");
+          const key = await photoKey(pw);
+          const todo = (await listPhotos(token)).filter(f => IMG.test(f.name));
+          if (!todo.length) return say("✓ Nichts zu tun – alle Fotos sind bereits verschlüsselt.", "ok");
+          let done = 0;
+          for (const f of todo) {
+            say(`Verschlüssele Foto ${done + 1} von ${todo.length} …`);
+            const raw = await gh(token, `/contents/${CONFIG.photoDir}/${encodeURIComponent(f.name)}`, { headers: { Accept: "application/vnd.github.raw" } });
+            if (!raw.ok) throw new Error(`${f.name} nicht lesbar (${raw.status})`);
+            const sealed = await encryptBytes(key, await raw.arrayBuffer());
+            await putFile(token, `${CONFIG.photoDir}/${f.name}.enc`, bytesToB64(sealed), "Foto verschlüsselt");
+            await deleteFile(token, `${CONFIG.photoDir}/${f.name}`, f.sha, "Unverschlüsseltes Foto entfernt");
+            done++;
+          }
+          say(`✓ ${done} Foto(s) verschlüsselt. Die unverschlüsselten Dateien sind aus dem Ordner entfernt (in der Git-Historie aber noch vorhanden).`, "ok");
+        } catch (err) {
+          console.error(err);
+          say("✕ " + err.message + "\n\nBereits umgewandelte Fotos bleiben verschlüsselt – einfach nochmal starten, es geht dort weiter.", "err");
         }
       });
 

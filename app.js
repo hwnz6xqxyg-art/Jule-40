@@ -2,7 +2,7 @@
   "use strict";
 
   const CONFIG = window.JULE.CONFIG;
-  const IMG_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
+  const IMG_EXT = /\.(jpe?g|png|webp|gif|avif)(\.enc)?$/i;
   const HEIC_EXT = /\.(heic|heif)$/i;
 
   const R = window.RECEIPT;
@@ -338,12 +338,14 @@
     lb.querySelector(".lb-close").focus();
   }
   function closeLb() { lb.hidden = true; document.body.style.overflow = ""; stopShow(); }
-  function render() {
-    const it = lbList[lbIdx];
-    lbImg.src = it.src; lbImg.alt = it.alt;
+  async function render() {
+    const my = lbIdx, it = lbList[lbIdx];
     lbCount.textContent = lbList.length > 1 ? `${lbIdx + 1} / ${lbList.length}${showTimer ? " · Diashow" : ""}` : "";
     lb.querySelector(".lb-prev").hidden = lb.querySelector(".lb-next").hidden = lbList.length < 2;
-    const nxt = lbList[(lbIdx + 1) % lbList.length]; if (nxt) new Image().src = nxt.src;
+    try { await ensure(it); } catch (e) { console.error("Foto konnte nicht geladen werden:", it.name, e); lbCount.textContent = "Foto konnte nicht geladen werden"; return; }
+    if (my !== lbIdx) return;
+    lbImg.src = it.src; lbImg.alt = it.alt;
+    const nxt = lbList[(lbIdx + 1) % lbList.length]; if (nxt) ensure(nxt).catch(() => {});
   }
   const go = d => { lbIdx = (lbIdx + d + lbList.length) % lbList.length; render(); };
   function stopShow() { clearInterval(showTimer); showTimer = null; }
@@ -366,7 +368,35 @@
   });
 
   // ---------- Galerie ----------
-  const { repoInfo, decryptToken, putFile } = window.JULE;
+  const { repoInfo, decryptToken, putFile, photoKey, encryptBytes, decryptBytes, mimeOf, bytesToB64 } = window.JULE;
+  let pkey = null;
+
+  // Verschlüsselte Fotos (*.enc) werden erst geladen und entschlüsselt, wenn sie gebraucht werden.
+  let active = 0; const queue = [];
+  const slot = () => new Promise(r => { if (active < 4) { active++; r(); } else queue.push(r); });
+  const free = () => { const n = queue.shift(); if (n) n(); else active--; };
+  function ensure(p) {
+    if (p.src) return Promise.resolve(p);
+    return p.loading ||= (async () => {
+      await slot();
+      try {
+        const res = await fetch(p.url);
+        if (!res.ok) throw new Error(`Download ${res.status}`);
+        const plain = await decryptBytes(pkey, await res.arrayBuffer());
+        p.src = URL.createObjectURL(new Blob([plain], { type: mimeOf(p.name) }));
+        return p;
+      } finally { free(); p.loading = null; }
+    })();
+  }
+  const lazy = new IntersectionObserver(entries => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      lazy.unobserve(en.target);
+      const p = en.target._photo, img = en.target.querySelector("img");
+      ensure(p).then(() => { img.src = p.src; en.target.classList.remove("pending"); })
+        .catch(e => { console.error("Foto konnte nicht entschlüsselt werden:", p.name, e); en.target.classList.add("broken"); });
+    }
+  }, { rootMargin: "800px 0px" });
   const gal = $("#gallery"), status = $("#gallery-status"), showBtn = $("#slideshow-btn"), upBtn = $("#upload-btn");
   const photos = [];
   const uploadOn = !!window.UPLOAD_CONFIG;
@@ -407,8 +437,10 @@
       p.alt = `Foto ${i + 1} vom Fest`;
       const b = el("button");
       b.type = "button"; b.setAttribute("aria-label", `${p.alt} vergrößern`);
-      const img = el("img"); img.src = p.src; img.alt = p.alt; img.loading = "lazy"; img.decoding = "async";
+      const img = el("img"); img.alt = p.alt; img.decoding = "async";
       b.appendChild(img);
+      if (p.src) { img.src = p.src; img.loading = "lazy"; }
+      else { b.classList.add("pending"); b._photo = p; lazy.observe(b); }
       b.addEventListener("click", () => openLb(photos, i));
       gal.appendChild(b);
     });
@@ -432,7 +464,7 @@
     const heic = entries.filter(f => HEIC_EXT.test(f.name)).length;
     entries.filter(f => IMG_EXT.test(f.name))
       .sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }))
-      .forEach(f => photos.push({ src: f.url, name: f.name }));
+      .forEach(f => photos.push(/\.enc$/i.test(f.name) ? { url: f.url, name: f.name } : { src: f.url, name: f.name }));
     renderGallery();
     if (location.hash === "#fotos") requestAnimationFrame(() => $("#fotos").scrollIntoView({ behavior: "instant" }));
     if (heic) console.warn(`${heic} HEIC-Datei(en) in photos/ werden übersprungen – Browser außer Safari zeigen HEIC nicht an. Bitte als JPG exportieren.`);
@@ -470,7 +502,6 @@
       img.src = url;
     });
   }
-  const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
 
   fileIn.addEventListener("change", async () => {
     const files = [...fileIn.files];
@@ -489,8 +520,11 @@
         state.textContent = "verkleinern …";
         const jpg = await toJpeg(f);
         state.textContent = "hochladen …";
-        const name = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
-        await putFile(token, `${CONFIG.photoDir}/${name}`, await blobToB64(jpg), "Foto über die Website hinzugefügt");
+        const name = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg.enc`;
+        state.textContent = "verschlüsseln …";
+        const sealed = await encryptBytes(pkey, await jpg.arrayBuffer());
+        state.textContent = "hochladen …";
+        await putFile(token, `${CONFIG.photoDir}/${name}`, bytesToB64(sealed), "Foto über die Website hinzugefügt");
         photos.push({ src: URL.createObjectURL(jpg), name });
         state.textContent = "✓ fertig"; li.classList.add("ok"); ok++;
       } catch (e) {
@@ -515,7 +549,7 @@
   }
   async function login(pw, silent) {
     gateBtn.disabled = true; gateMsg.textContent = silent ? "Einen Moment …" : "";
-    try { token = await decryptToken(window.UPLOAD_CONFIG, pw); }
+    try { [token, pkey] = await Promise.all([decryptToken(window.UPLOAD_CONFIG, pw), photoKey(pw)]); }
     catch {
       gateBtn.disabled = false;
       gateMsg.textContent = silent ? "" : "Passwort stimmt nicht – frag beim Geburtstagskind nach.";

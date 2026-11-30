@@ -32,6 +32,33 @@ window.JULE = (() => {
     return dec.decode(pt);
   }
 
+  // ---------- Foto-Verschlüsselung ----------
+  // Schlüssel aus dem Party-Passwort; fester, öffentlicher Salt pro Seite. Passwort ändern = alte Fotos unlesbar.
+  const PHOTO_SALT = "jule40-photos-v1", PHOTO_ITER = 600000;
+  async function photoKey(pw) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode(PHOTO_SALT), iterations: PHOTO_ITER, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  // Format: 12 Byte IV + AES-GCM-Ciphertext
+  async function encryptBytes(key, buf) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, buf));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    return out;
+  }
+  async function decryptBytes(key, buf) {
+    const u = new Uint8Array(buf);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, key, u.slice(12));
+  }
+  const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif" };
+  const mimeOf = name => MIME[(name.replace(/\.enc$/i, "").split(".").pop() || "").toLowerCase()] || "application/octet-stream";
+  // Base64 für große Byte-Arrays (ohne Stack-Überlauf)
+  function bytesToB64(u8) {
+    let s = "";
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
   async function gh(token, path, opts = {}) {
     const { owner, repo } = repoInfo();
     const res = await fetch(`https://api.github.com/repos/${owner}/${repo}${path}`, {
@@ -54,6 +81,10 @@ window.JULE = (() => {
       throw new Error(await errText(res));
     }
   }
+  async function deleteFile(token, filePath, sha, message) {
+    const res = await gh(token, `/contents/${filePath}`, { method: "DELETE", body: JSON.stringify({ message, sha }) });
+    if (!res.ok) throw new Error(await errText(res));
+  }
   async function errText(res) {
     let msg = "";
     try { msg = (await res.json()).message || ""; } catch { /* Body war kein JSON */ }
@@ -62,5 +93,5 @@ window.JULE = (() => {
     return `GitHub-Fehler ${res.status}. ${msg}`;
   }
 
-  return { CONFIG, repoInfo, encryptToken, decryptToken, gh, putFile, b64e };
+  return { CONFIG, repoInfo, encryptToken, decryptToken, gh, putFile, deleteFile, b64e, photoKey, encryptBytes, decryptBytes, mimeOf, bytesToB64 };
 })();
